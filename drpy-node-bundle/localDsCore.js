@@ -6,6 +6,10 @@ import {startJsonWatcher, getApiEngine} from "../utils/api_helper.js";
 import * as drpyS from '../libs/drpyS.js';
 import php from '../libs/php.js';
 import catvod from '../libs/catvod.js';
+import dotenv from 'dotenv';
+import '../utils/esm-register.mjs'; // 确保在这里引入以便能够被打包进 bundle
+
+export { load } from '../utils/esm-register.mjs';
 
 // 初始化API引擎集合
 const ENGINES = {
@@ -27,6 +31,20 @@ const possibleRoots = [
     path.resolve(__dirname, '../../..')
 ];
 const rootDir = possibleRoots.find(d => existsSync(path.join(d, 'spider/js'))) || (isBundled ? path.resolve(__dirname, '../..') : path.resolve(__dirname, '..'));
+
+// 尝试加载 .env 文件注入到 process.env
+const envPathsToTry = [
+    path.join(process.cwd(), '.env'),
+    path.join(rootDir, '.env'),
+    path.join(rootDir, '../.env')
+];
+
+for (const envPath of envPathsToTry) {
+    if (existsSync(envPath)) {
+        dotenv.config({ path: envPath });
+        break;
+    }
+}
 
 // 定义options的目录
 const jxDir = path.join(rootDir, 'jx');

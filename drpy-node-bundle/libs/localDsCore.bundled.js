@@ -29,7 +29,7 @@ import Stream from "node:stream";
 import { StringDecoder } from "node:string_decoder";
 import util, { TextDecoder as TextDecoder$1, promisify } from "util";
 import http2 from "http2";
-import Module, { createRequire as createRequire$1 } from "module";
+import Module, { createRequire as createRequire$1, register } from "module";
 import { setTimeout as setTimeout$1 } from "timers";
 import { pipeline } from "stream/promises";
 import diagnosticsChannel from "diagnostics_channel";
@@ -13960,14 +13960,14 @@ var require_node_rsa = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../libs_drpy/abba.js
-var import_node_rsa = /* @__PURE__ */ __toESM(require_node_rsa(), 1);
-var import_gb18030 = /* @__PURE__ */ __toESM(require_gb18030(), 1);
-var import_json5 = /* @__PURE__ */ __toESM(require_json5(), 1);
-var import_jsencrypt = /* @__PURE__ */ __toESM(require_jsencrypt(), 1);
-var import_jinja = /* @__PURE__ */ __toESM(require_jinja(), 1);
-var import_random_http_ua = /* @__PURE__ */ __toESM(require_random_http_ua(), 1);
-var import_crypto_js$1 = /* @__PURE__ */ __toESM(require_crypto_js$1(), 1);
 var import_pako_min = /* @__PURE__ */ __toESM(require_pako_min(), 1);
+var import_crypto_js$1 = /* @__PURE__ */ __toESM(require_crypto_js$1(), 1);
+var import_random_http_ua = /* @__PURE__ */ __toESM(require_random_http_ua(), 1);
+var import_jinja = /* @__PURE__ */ __toESM(require_jinja(), 1);
+var import_jsencrypt = /* @__PURE__ */ __toESM(require_jsencrypt(), 1);
+var import_json5 = /* @__PURE__ */ __toESM(require_json5(), 1);
+var import_gb18030 = /* @__PURE__ */ __toESM(require_gb18030(), 1);
+var import_node_rsa = /* @__PURE__ */ __toESM(require_node_rsa(), 1);
 const keystr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 /**
 * Implementation of atob() according to the HTML and Infra specs, except that
@@ -41739,8 +41739,8 @@ var require_lib$3 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../node_modules/minipass/dist/esm/index.js
-var import_lib = /* @__PURE__ */ __toESM(require_lib$3(), 1);
 var import_json_bigint = /* @__PURE__ */ __toESM(require_json_bigint(), 1);
+var import_lib = /* @__PURE__ */ __toESM(require_lib$3(), 1);
 const proc = typeof process === "object" && process ? process : {
 	stdout: null,
 	stderr: null
@@ -71085,8 +71085,8 @@ var require_follow_redirects = /* @__PURE__ */ __commonJSMin(((exports, module) 
 }));
 //#endregion
 //#region ../node_modules/axios/lib/env/data.js
-var import_follow_redirects = /* @__PURE__ */ __toESM(require_follow_redirects(), 1);
 var import_proxy_from_env = /* @__PURE__ */ __toESM(require_proxy_from_env(), 1);
+var import_follow_redirects = /* @__PURE__ */ __toESM(require_follow_redirects(), 1);
 const VERSION$2 = "1.13.6";
 //#endregion
 //#region ../node_modules/axios/lib/helpers/parseProtocol.js
@@ -103953,10 +103953,10 @@ var require_fastify = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../node_modules/rotating-file-stream/dist/esm/index.js
-var import_fastify = /* @__PURE__ */ __toESM(require_fastify(), 1);
-var import_pino = /* @__PURE__ */ __toESM(require_pino(), 1);
-var import_dist$1 = require_dist$4();
 var import_dayjs_min = /* @__PURE__ */ __toESM(require_dayjs_min(), 1);
+var import_dist$1 = require_dist$4();
+var import_pino = /* @__PURE__ */ __toESM(require_pino(), 1);
+var import_fastify = /* @__PURE__ */ __toESM(require_fastify(), 1);
 async function exists(filename) {
 	return new Promise((resolve) => access(filename, constants.F_OK, (error) => resolve(!error)));
 }
@@ -104767,7 +104767,7 @@ var require_main = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 //#region ../controllers/fastlogger.js
 var import_main = /* @__PURE__ */ __toESM(require_main(), 1);
 const __filename$2 = fileURLToPath(import.meta.url);
-const __dirname$10 = path.dirname(__filename$2);
+const __dirname$11 = path.dirname(__filename$2);
 const FASTIFY_INSTANCE_KEY = Symbol.for("drpy-node.fastify.instances");
 function initializeFastify() {
 	if (globalThis[FASTIFY_INSTANCE_KEY]) return globalThis[FASTIFY_INSTANCE_KEY];
@@ -104783,7 +104783,7 @@ function initializeFastify() {
 	].includes(process.env.LOG_LEVEL) ? process.env.LOG_LEVEL : "info";
 	let _logger = true;
 	let logStream = null;
-	const logDirectory = path.join(__dirname$10, "../logs");
+	const logDirectory = path.join(__dirname$11, "../logs");
 	const customTimestamp = () => {
 		const now = /* @__PURE__ */ new Date();
 		return `,"time":"${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:${String(now.getSeconds()).padStart(2, "0")}"`;
@@ -104865,8 +104865,8 @@ const fastify = fastifyInstance;
 const wsApp = wsAppInstance;
 //#endregion
 //#region ../utils/env.js
-const __dirname$9 = path.dirname(fileURLToPath(import.meta.url));
-const _envPath = path.join(__dirname$9, "../config/env.json");
+const __dirname$10 = path.dirname(fileURLToPath(import.meta.url));
+const _envPath = path.join(__dirname$10, "../config/env.json");
 const _lockPath = `${_envPath}.lock`;
 const cache = new LRUCache({
 	max: 100,
@@ -104954,9 +104954,9 @@ const ENV = {
 * Automatically detects system proxy (Env vars or Windows Registry) to bypass local DNS pollution.
 */
 const execAsync = util.promisify(exec);
-const __dirname$8 = path.dirname(fileURLToPath(import.meta.url));
+const __dirname$9 = path.dirname(fileURLToPath(import.meta.url));
 let dohServers = null;
-const configPath = path.resolve(__dirname$8, "../config/player.json");
+const configPath = path.resolve(__dirname$9, "../config/player.json");
 function getDohServers() {
 	if (!(ENV.get("enable_doh", "0") === "1" || ENV.get("enable_doh") === "true")) return [];
 	if (dohServers) return dohServers;
@@ -116450,8 +116450,7 @@ var XunDriver = class {
 			url_list.data.file_info.medias.map((it) => {
 				if (it.link !== null) {
 					if (this.host === "") this.host = new URL(it.link.url).host;
-					urls.push(it.media_name, it.link.url + "#isVideo=true##fastPlayMode##threads=20#");
-					urls.push("猫画" + it.media_name, `http://127.0.0.1:5575/proxy?thread=${ENV.get("thread") || 6}&chunkSize=256&url=` + encodeURIComponent(it.link.url));
+					urls.push(it.media_name, "https://web-vod-xdrive.xunlei.com/ts_downloader?url=" + encodeURIComponent(it.link.url));
 				}
 			});
 			return urls;
@@ -133437,7 +133436,7 @@ var esm_exports = /* @__PURE__ */ __exportAll({
 	contains: () => contains$1,
 	default: () => esm_default,
 	html: () => html$1,
-	load: () => load,
+	load: () => load$1,
 	merge: () => merge,
 	parseHTML: () => parseHTML,
 	root: () => root$1,
@@ -133458,13 +133457,13 @@ const parse = getParse((content, options, isDocument, context) => options.xmlMod
 * @returns The loaded document.
 * @see {@link https://cheerio.js.org#loading} for additional usage information.
 */
-const load = getLoad(parse, (dom, options) => options.xmlMode || options._useHtmlParser2 ? render$1(dom, options) : renderWithParse5(dom));
+const load$1 = getLoad(parse, (dom, options) => options.xmlMode || options._useHtmlParser2 ? render$1(dom, options) : renderWithParse5(dom));
 /**
 * The default cheerio instance.
 *
 * @deprecated Use the function returned by `load` instead.
 */
-var esm_default = load([]);
+var esm_default = load$1([]);
 /**
 * In order to promote consistency with the jQuery library, users are encouraged
 * to instead use the static method of the same name.
@@ -133999,7 +133998,7 @@ var WebDAVClient = class {
 	_parseMultiStatus(xmlData, requestPath = null) {
 		const items = [];
 		try {
-			const $ = load(xmlData, {
+			const $ = load$1(xmlData, {
 				xmlMode: true,
 				decodeEntities: true,
 				lowerCaseAttributeNames: false
@@ -136715,8 +136714,8 @@ function getMimeType(ext) {
 * 提供查询字符串解析和站点映射配置读取功能
 * @module sites-map
 */
-const __dirname$7 = path.dirname(fileURLToPath(import.meta.url));
-const _config_path$2 = path.join(__dirname$7, "../config");
+const __dirname$8 = path.dirname(fileURLToPath(import.meta.url));
+const _config_path$2 = path.join(__dirname$8, "../config");
 const sitesMapCache = /* @__PURE__ */ new Map();
 /**
 * 计算字符串的MD5哈希值
@@ -136795,7 +136794,7 @@ function getSitesMap(configDir = _config_path$2) {
 * @author drpy
 * @version 1.0.0
 */
-const __dirname$6 = path.dirname(fileURLToPath(import.meta.url));
+const __dirname$7 = path.dirname(fileURLToPath(import.meta.url));
 function resolvePath$1(dir, relativePath) {
 	let p = path.join(dir, relativePath);
 	if (existsSync(p)) return p;
@@ -136808,16 +136807,16 @@ function resolvePath$1(dir, relativePath) {
 	}
 	return p;
 }
-const _data_path$1 = resolvePath$1(__dirname$6, "../data");
-const _lib_path$1 = resolvePath$1(__dirname$6, "../spider/js");
-const _jx_path = resolvePath$1(__dirname$6, "../jx");
-const es6JsPath = resolvePath$1(__dirname$6, "../libs_drpy/es6-extend.js");
+const _data_path$1 = resolvePath$1(__dirname$7, "../data");
+const _lib_path$1 = resolvePath$1(__dirname$7, "../spider/js");
+const _jx_path = resolvePath$1(__dirname$7, "../jx");
+const es6JsPath = resolvePath$1(__dirname$7, "../libs_drpy/es6-extend.js");
 /**
 * ES6扩展代码
 * 包含ES6语法扩展和兼容性代码
 */
 const es6_extend_code = "/**\r\n * ES6扩展和Polyfill库\r\n *\r\n * 该文件提供了ES6+特性的polyfill实现，确保在旧版本JavaScript环境中的兼容性\r\n * 包含Object、String、Array等原生对象的方法扩展和自定义工具函数\r\n *\r\n * @author drpy\r\n * @version 1.0.0\r\n */\r\n\r\n// Object.assign Polyfill - 用于对象属性合并\r\nif (typeof Object.assign !== 'function') {\r\n    Object.defineProperty(Object, 'assign', {\r\n        /**\r\n         * 将所有可枚举属性从一个或多个源对象复制到目标对象\r\n         * @param {Object} target - 目标对象\r\n         * @param {...Object} sources - 源对象\r\n         * @returns {Object} 目标对象\r\n         */\r\n        value: function (target, ...sources) {\r\n            if (target == null) {\r\n                throw new TypeError(\"Cannot convert undefined or null to object\");\r\n            }\r\n            // 遍历所有源对象\r\n            for (let source of sources) {\r\n                if (source != null) {\r\n                    // 复制源对象的所有可枚举属性\r\n                    for (let key in source) {\r\n                        if (Object.prototype.hasOwnProperty.call(source, key)) {\r\n                            target[key] = source[key];\r\n                        }\r\n                    }\r\n                }\r\n            }\r\n            return target;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// String.prototype.includes Polyfill - 字符串包含检查\r\nif (!String.prototype.includes) {\r\n    Object.defineProperty(String.prototype, 'includes', {\r\n        /**\r\n         * 判断字符串是否包含指定的子字符串\r\n         * @param {string} search - 要搜索的字符串\r\n         * @param {number} start - 开始搜索的位置，默认为0\r\n         * @returns {boolean} 是否包含指定字符串\r\n         */\r\n        value: function (search, start = 0) {\r\n            if (typeof start !== 'number') start = 0;\r\n            return this.indexOf(search, start) !== -1;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// Array.prototype.includes Polyfill - 数组包含检查\r\nif (!Array.prototype.includes) {\r\n    Object.defineProperty(Array.prototype, 'includes', {\r\n        /**\r\n         * 判断数组是否包含指定的元素\r\n         * @param {*} searchElement - 要搜索的元素\r\n         * @param {number} fromIndex - 开始搜索的索引，默认为0\r\n         * @returns {boolean} 是否包含指定元素\r\n         */\r\n        value: function (searchElement, fromIndex = 0) {\r\n            if (this == null) {\r\n                throw new TypeError('\"this\" is null or not defined');\r\n            }\r\n            let o = Object(this);\r\n            let len = o.length >>> 0; // 转换为无符号32位整数\r\n            if (len === 0) return false;\r\n\r\n            let n = fromIndex | 0; // 转换为整数\r\n            let k = Math.max(n >= 0 ? n : len - Math.abs(n), 0);\r\n\r\n            while (k < len) {\r\n                if (o[k] === searchElement) return true;\r\n                k++;\r\n            }\r\n            return false;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// String.prototype.startsWith Polyfill - 字符串开头检查\r\nif (typeof String.prototype.startsWith !== 'function') {\r\n    Object.defineProperty(String.prototype, 'startsWith', {\r\n        /**\r\n         * 判断字符串是否以指定的前缀开头\r\n         * @param {string} prefix - 要检查的前缀\r\n         * @returns {boolean} 是否以指定前缀开头\r\n         */\r\n        value: function (prefix) {\r\n            return this.slice(0, prefix.length) === prefix;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// String.prototype.endsWith Polyfill - 字符串结尾检查\r\nif (typeof String.prototype.endsWith !== 'function') {\r\n    Object.defineProperty(String.prototype, 'endsWith', {\r\n        /**\r\n         * 判断字符串是否以指定的后缀结尾\r\n         * @param {string} suffix - 要检查的后缀\r\n         * @returns {boolean} 是否以指定后缀结尾\r\n         */\r\n        value: function (suffix) {\r\n            return this.indexOf(suffix, this.length - suffix.length) !== -1;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// Object.values Polyfill - 获取对象所有值\r\nif (typeof Object.values !== 'function') {\r\n    Object.defineProperty(Object, 'values', {\r\n        /**\r\n         * 返回对象所有可枚举属性的值组成的数组\r\n         * @param {Object} obj - 要获取值的对象\r\n         * @returns {Array} 包含所有值的数组\r\n         */\r\n        value: function (obj) {\r\n            if (obj == null) {\r\n                throw new TypeError(\"Cannot convert undefined or null to object\");\r\n            }\r\n            let values = [];\r\n            for (let key in obj) {\r\n                if (Object.prototype.hasOwnProperty.call(obj, key)) {\r\n                    values.push(obj[key]);\r\n                }\r\n            }\r\n            return values;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// Array.prototype.join Polyfill - 数组连接\r\nif (typeof Array.prototype.join !== 'function') {\r\n    Object.defineProperty(Array.prototype, 'join', {\r\n        /**\r\n         * 将数组元素连接成字符串\r\n         * @param {string} separator - 分隔符，默认为空字符串\r\n         * @returns {string} 连接后的字符串\r\n         */\r\n        value: function (separator = '') {\r\n            let result = '';\r\n            for (let i = 0; i < this.length; i++) {\r\n                if (i > 0) result += separator;\r\n                result += this[i];\r\n            }\r\n            return result;\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// Array.prototype.toReversed Polyfill - 数组反转（非破坏性）\r\nif (typeof Array.prototype.toReversed !== 'function') {\r\n    Object.defineProperty(Array.prototype, 'toReversed', {\r\n        /**\r\n         * 返回数组的反转副本（不修改原数组）\r\n         * @returns {Array} 反转后的新数组\r\n         */\r\n        value: function () {\r\n            return this.slice().reverse();\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n// Array.prototype.append 别名 - Python风格的数组添加方法\r\nObject.defineProperty(Array.prototype, 'append', {\r\n    value: Array.prototype.push, // 直接使用push方法\r\n    writable: true,\r\n    configurable: true,\r\n    enumerable: false\r\n});\r\n\r\n// String.prototype.strip 别名 - Python风格的字符串去空格方法\r\nObject.defineProperty(String.prototype, 'strip', {\r\n    value: String.prototype.trim, // 直接使用trim方法\r\n    writable: true,\r\n    configurable: true,\r\n    enumerable: false\r\n});\r\n\r\n// String.prototype.rstrip - 右侧去除指定字符\r\nObject.defineProperty(String.prototype, 'rstrip', {\r\n    /**\r\n     * 去除字符串右侧的指定字符\r\n     * @param {string} chars - 要去除的字符，默认为空白字符\r\n     * @returns {string} 处理后的字符串\r\n     */\r\n    value: function (chars) {\r\n        if (!chars) return this.trimEnd();\r\n        let regex = new RegExp('[' + chars.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + ']+$');\r\n        return this.replace(regex, '');\r\n    },\r\n    writable: true,\r\n    configurable: true,\r\n    enumerable: false\r\n});\r\n\r\n// String.prototype.join - 字符串连接数组\r\nif (typeof String.prototype.join !== 'function') {\r\n    Object.defineProperty(String.prototype, 'join', {\r\n        /**\r\n         * 使用字符串作为分隔符连接数组\r\n         * @param {Array} arr - 要连接的数组\r\n         * @returns {string} 连接后的字符串\r\n         */\r\n        value: function (arr) {\r\n            if (!Array.isArray(arr)) return '';\r\n            return arr.join(this);\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    });\r\n}\r\n\r\n/**\r\n * 全局匹配函数 - 获取字符串中所有匹配项\r\n * @param {string} str - 要搜索的字符串\r\n * @param {RegExp|string} pattern - 匹配模式\r\n * @param {boolean} flatten - 是否扁平化结果\r\n * @returns {Array} 匹配结果数组\r\n */\r\nfunction matchesAll(str, pattern, flatten) {\r\n    if (typeof pattern === 'string') {\r\n        pattern = new RegExp(pattern, 'g');\r\n    }\r\n    let matches = [];\r\n    let match;\r\n    while ((match = pattern.exec(str)) !== null) {\r\n        matches.push(flatten ? match[0] : match);\r\n        if (!pattern.global) break; // 防止无限循环\r\n    }\r\n    return matches;\r\n}\r\n\r\n// String原型扩展 - 高级字符串处理方法\r\nObject.defineProperties(String.prototype, {\r\n    replaceX: {\r\n        /**\r\n         * 增强的字符串替换方法 - 支持高级替换逻辑\r\n         * @param {RegExp|string} regex - 匹配模式\r\n         * @param {string|Function} replacement - 替换内容\r\n         * @returns {string} 替换后的字符串\r\n         */\r\n        value: function (regex, replacement) {\r\n            // 处理字符串类型的正则表达式\r\n            if (typeof regex === 'string') {\r\n                regex = new RegExp(regex, 'g');\r\n            }\r\n\r\n            // 处理函数类型的替换内容\r\n            if (typeof replacement === 'function') {\r\n                return this.replace(regex, replacement);\r\n            }\r\n\r\n            // 处理 null/undefined 的替换内容\r\n            replacement = replacement == null ? '' : String(replacement);\r\n\r\n            // 创建正则表达式副本以避免修改原始对象的 lastIndex\r\n            const regexCopy = new RegExp(regex.source, regex.flags);\r\n\r\n            // 获取所有匹配项\r\n            let matches = matchesAll(this, regexCopy, true);\r\n\r\n            // 如果有多个匹配项，进行高级替换处理\r\n            if (matches && matches.length > 1) {\r\n                const hasCaptureGroup = /\\$\\d/.test(replacement);\r\n\r\n                if (hasCaptureGroup) {\r\n                    // 有捕获组引用时，使用标准替换\r\n                    return this.replace(regex, replacement);\r\n                } else {\r\n                    // 无捕获组引用时，对每个完整匹配进行替换\r\n                    return this.replace(regex, function (match) {\r\n                        return replacement;\r\n                    });\r\n                }\r\n            }\r\n\r\n            // 单个匹配或无匹配时，使用标准替换\r\n            return this.replace(regex, replacement);\r\n        },\r\n        writable: true,\r\n        configurable: true,\r\n        enumerable: false\r\n    },\r\n    parseX: {\r\n        /**\r\n         * 解析字符串为JSON对象（安全解析）\r\n         * @returns {*} 解析后的对象，解析失败返回null\r\n         */\r\n        get: function () {\r\n            try {\r\n                return JSON5.parse(this);\r\n            } catch (e) {\r\n                log(`String.parseX error: ${e.message}`);\r\n                return null;\r\n            }\r\n        },\r\n        configurable: true,\r\n        enumerable: false\r\n    }\r\n});\r\n\r\n/**\r\n * 字符串截取函数 - 高级文本处理\r\n * @param {string} text - 要处理的文本\r\n * @param {string} start - 开始标记\r\n * @param {string} end - 结束标记\r\n * @param {function|null|undefined} method - 处理方法函数，用于对截取结果进行后处理\r\n * @param {boolean} All - 是否处理所有匹配项\r\n * @returns {string|Array} 处理结果，单个匹配返回字符串，多个匹配返回数组\r\n */\r\nfunction cut(text, start, end, method, All) {\r\n    // 实现复杂的文本截取逻辑\r\n    if (!text || typeof text !== 'string') return '';\r\n\r\n    let startIndex = text.indexOf(start);\r\n    if (startIndex === -1) return All ? [] : '';\r\n\r\n    startIndex += start.length;\r\n    let endIndex = text.indexOf(end, startIndex);\r\n    if (endIndex === -1) return All ? [] : '';\r\n\r\n    let result = text.substring(startIndex, endIndex) + end; // 包含 end 标记\r\n\r\n    if (All) {\r\n        let results = [result];\r\n        let remainingText = text.substring(endIndex + end.length);\r\n        let moreResults = cut(remainingText, start, end, method, true);\r\n        if (Array.isArray(moreResults)) {\r\n            results = results.concat(moreResults);\r\n        }\r\n        return results;\r\n    }\r\n\r\n    // 应用 method 处理函数（如果提供）\r\n    if (method && typeof method === 'function') {\r\n        result = method(result);\r\n    }\r\n\r\n    return result;\r\n}\r\n\r\n// 将工具函数添加到全局作用域\r\nglobalThis.matchesAll = matchesAll;\r\nglobalThis.cut = cut;\r\n";
-const reqJsPath = resolvePath$1(__dirname$6, "../libs_drpy/req-extend.js");
+const reqJsPath = resolvePath$1(__dirname$7, "../libs_drpy/req-extend.js");
 /**
 * 网络请求扩展代码
 * 包含HTTP请求相关的扩展功能
@@ -344346,8 +344345,8 @@ var require_sync_fetch = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 //#endregion
 //#region ../libs_drpy/moduleLoader.js
 var import_sync_fetch = /* @__PURE__ */ __toESM(require_sync_fetch(), 1);
-const __dirname$5 = path.dirname(fileURLToPath(import.meta.url));
-const ROOT_DIR = path.resolve(__dirname$5, "../");
+const __dirname$6 = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.resolve(__dirname$6, "../");
 const LIB_ROOT = path.join(ROOT_DIR, "spider/js");
 const customRequire = createRequire$1(import.meta.url);
 /**
@@ -344397,7 +344396,7 @@ function initializeGlobalDollar() {
 		return $.exports;
 	}
 	function loadLocalModule(jsm_path) {
-		const fullPath = path.join(__dirname$5, "../spider/js", jsm_path);
+		const fullPath = path.join(__dirname$6, "../spider/js", jsm_path);
 		if (!existsSync(fullPath)) throw new Error(`Module not found: ${fullPath}`);
 		const baseName = path.basename(fullPath);
 		if (!baseName.startsWith("_lib")) throw new Error(`Invalid module name: ${baseName}. Must start with "_lib".`);
@@ -373049,8 +373048,8 @@ var require_original_jsonpath = /* @__PURE__ */ __commonJSMin(((exports, module)
 }));
 //#endregion
 //#region shim/jsonpath-shim.js
-var import_lib$1 = /* @__PURE__ */ __toESM(require_lib(), 1);
 var import_tunnel = /* @__PURE__ */ __toESM(require_tunnel(), 1);
+var import_lib$1 = /* @__PURE__ */ __toESM(require_lib(), 1);
 var import_original_jsonpath = /* @__PURE__ */ __toESM(require_original_jsonpath(), 1);
 const JP = import_original_jsonpath.JSONPath || import_original_jsonpath.default?.JSONPath || import_original_jsonpath.default;
 if (typeof globalThis !== "undefined") {
@@ -373222,7 +373221,7 @@ var Jsoup = class {
 	pdfa(html, parse) {
 		if (!html || !parse) return [];
 		parse = this.parseHikerToJq(parse);
-		const doc = load(html);
+		const doc = load$1(html);
 		if (PARSE_CACHE) {
 			if (this.pdfa_html !== html) {
 				this.pdfa_html = html;
@@ -373253,7 +373252,7 @@ var Jsoup = class {
 		if (!html || !parse) return [];
 		parse = this.parseHikerToJq(parse, false);
 		const new_vod_list = [];
-		const doc = load(html);
+		const doc = load$1(html);
 		const parses = parse.split(" ");
 		let ret = null;
 		for (const pars of parses) {
@@ -373277,7 +373276,7 @@ var Jsoup = class {
 	*/
 	pdfh(html, parse, baseUrl = "") {
 		if (!html || !parse) return "";
-		const doc = load(html);
+		const doc = load$1(html);
 		if (typeof PARSE_CACHE !== "undefined" && PARSE_CACHE) {
 			if (this.pdfa_html !== html) {
 				this.pdfa_html = html;
@@ -373341,7 +373340,7 @@ var Jsoup = class {
 	* @returns {Object} cheerio对象
 	*/
 	pq(html) {
-		return load(html);
+		return load$1(html);
 	}
 	/**
 	* 解析JSON获取单个值
@@ -386857,13 +386856,13 @@ function prepareBinary(binPath) {
 //#endregion
 //#region ../utils/pathHelper.js
 const __filename$1 = fileURLToPath(import.meta.url);
-const __dirname$4 = path.dirname(__filename$1);
+const __dirname$5 = path.dirname(__filename$1);
 function findProjectRoot() {
 	if (process.env.ROOT) {
 		const envRoot = path.resolve(process.env.ROOT);
 		if (fs.existsSync(envRoot)) return envRoot;
 	}
-	return path.resolve(__dirname$4, "..");
+	return path.resolve(__dirname$5, "..");
 }
 const PROJECT_ROOT = findProjectRoot();
 function resolvePath(p) {
@@ -386875,9 +386874,9 @@ function isSafePath(p) {
 //#endregion
 //#region ../libs/php.js
 const execFileAsync = promisify(execFile);
-const __dirname$3 = path.dirname(fileURLToPath(import.meta.url));
-const _config_path$1 = path.join(__dirname$3, "../config");
-const _bridge_path = path.join(__dirname$3, "../spider/php/_bridge.php");
+const __dirname$4 = path.dirname(fileURLToPath(import.meta.url));
+const _config_path$1 = path.join(__dirname$4, "../config");
+const _bridge_path = path.join(__dirname$4, "../spider/php/_bridge.php");
 const moduleCache$1 = /* @__PURE__ */ new Map();
 const methodMapping = {
 	"init": "init",
@@ -387019,10 +387018,10 @@ var php_default = {
 //#region ../libs/catvod.js
 const moduleCache = /* @__PURE__ */ new Map();
 const ruleObjectCache = /* @__PURE__ */ new Map();
-const __dirname$2 = path.dirname(fileURLToPath(import.meta.url));
-const _data_path = path.join(__dirname$2, "../data");
-const _config_path = path.join(__dirname$2, "../config");
-const _lib_path = path.join(__dirname$2, "../spider/catvod");
+const __dirname$3 = path.dirname(fileURLToPath(import.meta.url));
+const _data_path = path.join(__dirname$3, "../data");
+const _config_path = path.join(__dirname$3, "../config");
+const _lib_path = path.join(__dirname$3, "../spider/catvod");
 const enable_cat_debug = Number(process.env.CAT_DEBUG) !== 2;
 const json2Object = function(json) {
 	if (!json) return {};
@@ -387089,7 +387088,7 @@ const init = async function(filePath, env = {}, refresh) {
 			const cached = moduleCache.get(hashMd5);
 			if (cached.hash === fileHash && cached.proxyUrl === env.proxyUrl) return cached.moduleObject;
 		}
-		log(`Loading module: ${filePath}`);
+		log(`[catvod] Loading module: ${filePath} | enable_cat_debug:${enable_cat_debug}`);
 		let t1 = getNowTime$1();
 		let module;
 		if (enable_cat_debug) module = await loadEsmWithHash(filePath, fileHash, env);
@@ -387161,6 +387160,70 @@ var catvod_default = {
 	action
 };
 //#endregion
+//#region ../utils/esm-register.mjs
+const __dirname$2 = path.dirname(fileURLToPath(import.meta.url));
+const assets_path = path.join(__dirname$2, "../spider/catvod");
+if (typeof Bun !== "undefined") Bun.plugin({
+	name: "assets-loader",
+	setup(build) {
+		build.onResolve({ filter: /^assets:\/\/js\/lib\// }, (args) => {
+			const relativeUrl = args.path.replaceAll("assets://js/lib/", "../catLib/");
+			return { path: path.join(assets_path, relativeUrl) };
+		});
+		build.onLoad({ filter: /spider[\\/]catvod[\\/].*\.js$/ }, async (args) => {
+			let code = await Bun.file(args.path).text();
+			code = code.replaceAll("assets://js/lib/", "../catLib/");
+			if (!code.includes("initEnv(env)")) code += `\n
+var _ENV = {};
+var getProxyUrl = null;
+var getProxy = null;
+
+export function initEnv(env) {
+    _ENV = env;
+    if (env.getProxyUrl) {
+        getProxyUrl = env.getProxyUrl;
+        getProxy = env.getProxyUrl;
+    }
+}
+                    `;
+			return {
+				contents: code,
+				loader: "js"
+			};
+		});
+	}
+});
+async function load(url, context, nextLoad) {
+	if (url.startsWith("assets://js/lib/")) {
+		const relativeUrl = url.replaceAll("assets://js/lib/", "../catLib/");
+		url = pathToFileURL(path.join(assets_path, relativeUrl)).href;
+	}
+	if (url.includes("/spider/catvod")) {
+		const result = await nextLoad(url, context);
+		let code = result.source.toString();
+		code = code.replaceAll("assets://js/lib/", "../catLib/");
+		if (!code.includes("initEnv(env)")) code += `\n
+var _ENV = {};
+var getProxyUrl = null;
+var getProxy = null;
+
+export function initEnv(env) {
+    _ENV = env;
+    if (env.getProxyUrl) {
+        getProxyUrl = env.getProxyUrl;
+        getProxy = env.getProxyUrl
+    }
+}
+            `;
+		return {
+			...result,
+			source: Buffer.from(code, "utf-8")
+		};
+	}
+	return nextLoad(url, context);
+}
+if (typeof process !== "undefined" && process.release && process.release.name === "node") register(import.meta.url);
+//#endregion
 //#region localDsCore.js
 const ENGINES = {
 	drpyS: drpyS_exports,
@@ -387176,6 +387239,15 @@ const possibleRoots = [
 	path.resolve(__dirname$1, "../../..")
 ];
 const rootDir = possibleRoots.find((d) => existsSync(path.join(d, "spider/js"))) || (isBundled ? path.resolve(__dirname$1, "../..") : path.resolve(__dirname$1, ".."));
+const envPathsToTry = [
+	path.join(process.cwd(), ".env"),
+	path.join(rootDir, ".env"),
+	path.join(rootDir, "../.env")
+];
+for (const envPath of envPathsToTry) if (existsSync(envPath)) {
+	import_main.default.config({ path: envPath });
+	break;
+}
 const jxDir = path.join(rootDir, "jx");
 const publicDir = path.join(rootDir, "public");
 const jsonDir = path.join(rootDir, "json");
@@ -387387,4 +387459,4 @@ async function getEngine(moduleName, query, inject_env) {
 }
 global.getEngine = getEngine;
 //#endregion
-export {};
+export { load };
