@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import {
@@ -17,17 +19,16 @@ import * as dbTools from "./tools/dbTools.js";
 import * as systemTools from "./tools/systemTools.js";
 import * as apiTools from "./tools/apiTools.js";
 
-const server = new Server(
-  {
-    name: "drpy-node-mcp",
-    version: "1.0.1",
+const serverInfo = {
+  name: "drpy-node-mcp",
+  version: "1.0.1",
+};
+
+const serverCapabilities = {
+  capabilities: {
+    tools: {},
   },
-  {
-    capabilities: {
-      tools: {},
-    },
-  }
-);
+};
 
 // Map tool names to handler functions
 const toolHandlers = {
@@ -65,6 +66,7 @@ const toolHandlers = {
     restart_service: systemTools.restart_service,
 };
 
+function setupServerHandlers(server) {
 server.setRequestHandler(ListToolsRequestSchema, async () => {
   return {
     tools: [
@@ -396,49 +398,85 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       };
   }
 });
+}
+
+function createServer() {
+  const server = new Server(serverInfo, serverCapabilities);
+  setupServerHandlers(server);
+  return server;
+}
 
 async function runServer() {
   const mode = process.env.MCP_MODE || process.argv[2] || 'stdio';
   
   if (mode === 'stdio') {
+    const server = createServer();
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error("Drpy Node MCP Server running on stdio");
-  } else if (mode === 'sse' || mode === 'http') {
+  } else if (mode === 'sse') {
     const fastify = Fastify({ logger: true });
+    await fastify.register(cors, { origin: true });
     
-    await fastify.register(cors, {
-      origin: true
-    });
-    
-    let transport;
+    const transports = new Map();
 
     fastify.get("/sse", async (request, reply) => {
-      // The SSEServerTransport expects standard Node.js req/res objects
-      transport = new SSEServerTransport("/message", reply.raw);
+      reply.hijack();
+      const server = createServer();
+      const transport = new SSEServerTransport("/message", reply.raw);
+      transports.set(transport.sessionId, { server, transport });
+      transport.onclose = () => {
+        transports.delete(transport.sessionId);
+        console.log(`SSE Client disconnected: ${transport.sessionId}`);
+      };
       await server.connect(transport);
-      console.log("SSE Client connected");
+      console.log(`SSE Client connected: ${transport.sessionId}`);
     });
 
     fastify.post("/message", async (request, reply) => {
-      if (!transport) {
-        reply.code(400).send("No active SSE connection");
+      reply.hijack();
+      const sessionId = new URL(request.url, `http://${request.headers.host}`).searchParams.get("sessionId");
+      const entry = sessionId ? transports.get(sessionId) : [...transports.values()].pop();
+      if (!entry) {
+        reply.raw.writeHead(400, { "Content-Type": "application/json" });
+        reply.raw.end(JSON.stringify({ error: "No active SSE connection" }));
         return;
       }
-      try {
-        await transport.handlePostMessage(request.raw, reply.raw);
-      } catch (e) {
-        console.error("Error handling message:", e);
-        if (!reply.raw.headersSent) {
-          reply.code(500).send(e.message);
-        }
-      }
+      await entry.transport.handlePostMessage(request.raw, reply.raw);
     });
 
     const port = process.env.PORT || 57579;
     try {
       await fastify.listen({ port: Number(port), host: '0.0.0.0' });
-      console.log(`Drpy Node MCP Server running on http://localhost:${port}/sse`);
+      console.log(`Drpy Node MCP Server (SSE) running on http://localhost:${port}/sse`);
+    } catch (err) {
+      fastify.log.error(err);
+      process.exit(1);
+    }
+  } else if (mode === 'http') {
+    const fastify = Fastify({ logger: true });
+    await fastify.register(cors, { origin: true });
+    
+    const server = createServer();
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: () => randomUUID(),
+    });
+    await server.connect(transport);
+    
+    fastify.all("/mcp", async (request, reply) => {
+      reply.hijack();
+      await transport.handleRequest(request.raw, reply.raw, request.body);
+    });
+
+    fastify.all("/mcp/*", async (request, reply) => {
+      reply.hijack();
+      await transport.handleRequest(request.raw, reply.raw, request.body);
+    });
+
+    const port = process.env.PORT || 57579;
+    try {
+      await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+      console.log(`Drpy Node MCP Server (StreamableHTTP) running on http://localhost:${port}/mcp`);
     } catch (err) {
       fastify.log.error(err);
       process.exit(1);
