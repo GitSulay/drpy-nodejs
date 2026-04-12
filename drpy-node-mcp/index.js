@@ -48,6 +48,7 @@ const toolHandlers = {
     get_spider_template: spiderTools.get_spider_template,
     get_drpy_libs_info: spiderTools.get_drpy_libs_info,
     validate_spider: spiderTools.validate_spider,
+    extract_website_filter: spiderTools.extract_website_filter,
     check_syntax: spiderTools.check_syntax,
     extract_cms_filter: spiderTools.extract_cms_filter,
     extract_iframe_src: spiderTools.extract_iframe_src,
@@ -162,6 +163,20 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             }).optional().describe("请求选项（可选）。"),
           })
         ),
+      },
+      {
+        name: "extract_website_filter",
+        description: "提取目标网站分类页的筛选条件(filter)字典，自动转换为drpy规则格式。当编写需要筛选的爬虫源时，传入该网站某个包含筛选的分类URL，工具会自动解析其 DOM 并输出符合规范的 filter 配置字典。",
+        inputSchema: {
+            type: "object",
+            properties: {
+                url: {
+                    type: "string",
+                    description: "包含筛选条件的分类页面URL（如 https://dyrsok.com/dianying.html）",
+                }
+            },
+            required: ["url"],
+        },
       },
       {
         name: "get_claw_ds_skill",

@@ -94,7 +94,7 @@ export const get_claw_ds_skill = async () => {
 4. **详情页 (二级)**: 编写并调试 \`二级\` 规则。**关键技巧**：如果详情页结构极其复杂，但源码中包含了完整的 JSON 数据（如 \`var dyrs_vod_list = JSON.parse(...)\` 或 \`<script type="application/ld+json">\`），应当**放弃脆弱的 DOM 解析**，直接使用 \`二级: async function() { ... }\` 编写原生的 JS 脚本提取 JSON 构建 \`VOD\` 对象返回。
    - **🚨 避坑指南 (async function 的 this 上下文)**：当你将 \`一级\`、\`二级\`、\`搜索\` 等规则重构为 \`async function() { ... }\` 时，解析引擎是通过 \`apply\` 绑定上下文的。因此**绝不能直接使用 \`input\` 等全局变量**，必须在函数首行解构获取：\`let { input, pdfa, pdfh, pd } = this;\`，否则会报错提示变量未定义并导致返回空数据！
 5. **播放链接 (lazy)**: 编写 \`lazy\` 解析。判断是否可以直接提取直链（\`parse: 0\`）还是需要 webview 嗅探（\`parse: 1\`）。
-6. **筛选配置 (filter)**: 最后，针对分类的筛选条件，补充并完善 \`filter\` 字典结构，并拼接 \`filter_url\`。
+6. **筛选配置 (filter)**: 最后，针对分类的筛选条件，必须使用 \`extract_website_filter\` 工具，传入对应的分类链接自动生成 \`filter\` 字典结构，禁止由 AI 自己主观猜测和捏造筛选条件！并将筛选键名拼接到 \`filter_url\` 中。
 
 ## ds源 规则模板
 drpy 支持强大的模板继承机制，常用的内置模板有：\`mx\` (苹果CMS), \`mxpro\`, \`mxone5\`, \`首图\`。
@@ -270,6 +270,26 @@ export const guess_spider_template = async (args) => {
             content: [{ type: "text", text: `Error guessing template: ${e.message}` }],
             isError: true
         };
+    }
+};
+
+export const extract_website_filter = async (args) => {
+    const url = args?.url;
+    if (!url) return { isError: true, content: [{ type: "text", text: "Missing url parameter" }] };
+    try {
+        const { extractFilter } = await import('./extractFilter.js');
+        const filter = await extractFilter(url);
+        if (!filter) {
+            return { isError: true, content: [{ type: "text", text: "提取筛选失败，未找到明显的 filter 结构或网络请求报错。" }] };
+        }
+        return {
+            content: [{
+                type: "text",
+                text: JSON.stringify(filter, null, 4)
+            }]
+        };
+    } catch (e) {
+        return { isError: true, content: [{ type: "text", text: `提取异常: ${e.message}` }] };
     }
 };
 
