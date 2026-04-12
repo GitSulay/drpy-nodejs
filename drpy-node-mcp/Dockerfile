@@ -18,4 +18,4 @@ RUN mkdir -p /project && \
 
 EXPOSE 57579
 
-CMD ["node", "index.js", "sse"]
+CMD ["node", "index.js"]
