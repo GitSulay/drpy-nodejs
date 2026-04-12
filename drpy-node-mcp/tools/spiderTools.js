@@ -102,7 +102,7 @@ var rule = {
     class_name: '电影&电视剧&综艺&动漫',
     class_url: '1&2&3&4',
     play_parse: true,
-    lazy: '',
+    lazy: 'js: return input;',
     limit: 6,
     推荐: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
     一级: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',

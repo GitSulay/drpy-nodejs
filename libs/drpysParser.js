@@ -1418,22 +1418,27 @@ export async function commonLazyParse(moduleObject, method, injectVars, args) {
         let {input} = this;
         log('[tmpLazyFunction] input:', input);
         let html = await executeSandboxFunction('request', [sandboxString(input), {}], moduleObject.context, '[commonLazyParse] 获取播放页源码失败');
-        let hconf = html.match(/r player_.*?=(.*?)</)[1];
-        let json = JSON5.parse(hconf);
-        let url = json.url;
-        if (json.encrypt == '1') {
-            url = unescape(url);
-        } else if (json.encrypt == '2') {
-            url = unescape(base64Decode(url));
-        }
-        if (/\.(m3u8|mp4|m4a|mp3)/.test(url)) {
-            input = {
-                parse: 0,
-                jx: 0,
-                url: url,
-            };
+        let hconf_match = html.match(/r player_.*?=(.*?)</);
+        if (hconf_match) {
+            let hconf = hconf_match[1];
+            let json = JSON5.parse(hconf);
+            let url = json.url;
+            if (json.encrypt == '1') {
+                url = unescape(url);
+            } else if (json.encrypt == '2') {
+                url = unescape(base64Decode(url));
+            }
+            if (/\.(m3u8|mp4|m4a|mp3)/.test(url)) {
+                input = {
+                    parse: 0,
+                    jx: 0,
+                    url: url,
+                };
+            } else {
+                input = url && url.startsWith('http') && tellIsJx(url) ? {parse: 0, jx: 1, url: url} : input;
+            }
         } else {
-            input = url && url.startsWith('http') && tellIsJx(url) ? {parse: 0, jx: 1, url: url} : input;
+            input = { parse: 1, url: input, jx: tellIsJx(input) };
         }
         log('[tmpLazyFunction] result:', input);
         return input;
