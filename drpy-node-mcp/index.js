@@ -173,9 +173,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                 url: {
                     type: "string",
                     description: "包含筛选条件的分类页面URL（如 https://dyrsok.com/dianying.html）",
+                },
+                urls: {
+                    type: "array",
+                    items: { type: "string" },
+                    description: "批量传入多个分类页面的URL，工具会自动聚合提取所有分类的筛选（如优先于 url 参数生效）。"
+                },
+                gzip: {
+                    type: "boolean",
+                    description: "是否返回经过 gzip 压缩并转 base64 后的字符串，以减少长筛选字典带来的 Token 消耗。默认为 false。"
                 }
-            },
-            required: ["url"],
+            }
         },
       },
       {

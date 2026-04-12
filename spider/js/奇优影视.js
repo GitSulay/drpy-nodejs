@@ -25,7 +25,17 @@ var rule = {
     play_parse: true,
     filterable: 1,
     filter: {
-        '*': [{"key":"order","name":"排序","value":[{"n":"按时间","v":"time"},{"n":"按人气","v":"hit"}]}]
+        '*': [
+            {
+                "key": "order",
+                "name": "排序",
+                "value": [
+                    { "n": "全部", "v": "" },
+                    { "n": "按时间", "v": "time" },
+                    { "n": "按人气", "v": "hit" }
+                ]
+            }
+        ]
     },
     lazy: `js:
         let html = await request(input);
