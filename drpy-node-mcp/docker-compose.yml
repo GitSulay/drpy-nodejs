@@ -2,7 +2,9 @@ version: '3.8'
 
 services:
   drpy-node-mcp:
-    build: .
+    build:
+      context: ..
+      dockerfile: drpy-node-mcp/Dockerfile
     container_name: drpy-node-mcp
     restart: unless-stopped
     environment:
