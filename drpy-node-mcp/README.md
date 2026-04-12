@@ -58,7 +58,7 @@ node index.js sse
 ### 支持的环境变量
 
 *   **`MCP_MODE`**: 运行模式。可选值：`stdio` (默认), `sse`, `http`。
-*   **`PORT`**: HTTP/SSE 模式下的监听端口（默认 `57570`，与 drpy-node 的 5757 对应）。
+*   **`PORT`**: HTTP/SSE 模式下的监听端口（默认 `57579`，与 drpy-node 的 5757 对应）。
 *   **`ROOT`**: 指定 `drpy-node` 主项目的绝对路径。MCP 工具需要访问项目文件，默认情况下它会查找 `drpy-node-mcp` 的父级目录。如果 MCP 服务与主项目不在同一级目录下（比如 Docker 部署时），**必须配置此环境变量**，否则文件读写和工具调用将失效。
 
 ### 1. Stdio 模式配置 (本地客户端推荐)
@@ -94,7 +94,7 @@ node index.js sse
 ```bash
 # 假设 drpy-node 主项目挂载在 /project
 export ROOT=/project
-export PORT=57570
+export PORT=57579
 export MCP_MODE=sse
 node index.js
 ```
@@ -107,7 +107,7 @@ node index.js
   "mcpServers": {
     "drpy-node-mcp-remote": {
       "type": "sse",
-      "url": "http://你的服务器IP:57570/sse"
+      "url": "http://你的服务器IP:57579/sse"
     }
   }
 }

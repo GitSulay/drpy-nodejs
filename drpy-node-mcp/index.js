@@ -435,7 +435,7 @@ async function runServer() {
       }
     });
 
-    const port = process.env.PORT || 57570;
+    const port = process.env.PORT || 57579;
     try {
       await fastify.listen({ port: Number(port), host: '0.0.0.0' });
       console.log(`Drpy Node MCP Server running on http://localhost:${port}/sse`);

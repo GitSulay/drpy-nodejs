@@ -12,7 +12,7 @@ RUN npm install
 COPY . .
 
 # Expose port for SSE/HTTP mode
-EXPOSE 57570
+EXPOSE 57579
 
 # Default command to run in SSE mode
 CMD ["node", "index.js", "sse"]
