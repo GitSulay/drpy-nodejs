@@ -2,20 +2,20 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-# Copy package files
 COPY drpy-node-mcp/package*.json ./
 
-# Install dependencies
 RUN npm install
 
-# Copy MCP source code
 COPY drpy-node-mcp/ .
 
-# Copy libs_drpy (required by dsHelper.js for DS source decoding)
-COPY libs_drpy/ /libs_drpy/
+RUN mkdir -p /project && \
+    ln -s /project/libs_drpy /libs_drpy && \
+    ln -s /project/utils /utils && \
+    ln -s /project/controllers /controllers && \
+    ln -s /project/config /config && \
+    ln -s /project/spider /spider && \
+    ln -s /project/libs /libs
 
-# Expose port for SSE/HTTP mode
 EXPOSE 57579
 
-# Default command to run in SSE mode
 CMD ["node", "index.js", "sse"]
