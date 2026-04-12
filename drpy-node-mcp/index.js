@@ -1,5 +1,8 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
+import Fastify from "fastify";
+import cors from "@fastify/cors";
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
@@ -17,7 +20,7 @@ import * as apiTools from "./tools/apiTools.js";
 const server = new Server(
   {
     name: "drpy-node-mcp",
-    version: "1.0.0",
+    version: "1.0.1",
   },
   {
     capabilities: {
@@ -38,6 +41,8 @@ const toolHandlers = {
     list_sources: spiderTools.list_sources,
     get_routes_info: spiderTools.get_routes_info,
     fetch_spider_url: spiderTools.fetch_spider_url,
+    analyze_website_structure: spiderTools.analyze_website_structure,
+    get_claw_ds_skill: spiderTools.get_claw_ds_skill,
     debug_spider_rule: spiderTools.debug_spider_rule,
     get_spider_template: spiderTools.get_spider_template,
     get_drpy_libs_info: spiderTools.get_drpy_libs_info,
@@ -61,26 +66,26 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
     tools: [
       {
         name: "list_directory",
-        description: "List files and directories in the project",
+        description: "列出项目中的文件和目录。用于探索项目结构。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "Directory path relative to project root (default: '.')",
+              description: "相对于项目根目录的目录路径（默认: '.'，即根目录）。",
             },
           },
         },
       },
       {
         name: "read_file",
-        description: "Read the content of a file (automatically decodes DS sources)",
+        description: "读取指定文件的内容。对于 DS 格式的加密 JS 源文件会自动进行解密处理，方便阅读源码。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "File path relative to project root",
+              description: "相对于项目根目录的文件路径（例如: 'spider/js/test.js'）。",
             },
           },
           required: ["path"],
@@ -88,17 +93,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "write_file",
-        description: "Write content to a file (creates directories if needed)",
+        description: "写入内容到指定文件。如果父目录不存在会自动创建。常用于保存或修改代码文件。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "File path relative to project root",
+              description: "相对于项目根目录的文件路径。",
             },
             content: {
               type: "string",
-              description: "Content to write",
+              description: "需要写入的完整文件内容。",
             },
           },
           required: ["path", "content"],
@@ -106,13 +111,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "delete_file",
-        description: "Delete a file or directory",
+        description: "删除指定的文件或目录。请谨慎使用。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "Path relative to project root",
+              description: "相对于项目根目录的路径。",
             },
           },
           required: ["path"],
@@ -120,7 +125,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "list_sources",
-        description: "List all spider sources (js and catvod)",
+        description: "列出所有的爬虫源文件（包括 spider/js 和 spider/catvod 目录下的文件）。无参数。",
         inputSchema: {
             type: "object",
             properties: {}
@@ -128,7 +133,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "get_routes_info",
-        description: "Get information about registered routes/controllers",
+        description: "获取已注册的路由和控制器信息，帮助了解项目 API 入口。无参数。",
         inputSchema: {
             type: "object",
             properties: {}
@@ -136,7 +141,28 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "get_drpy_api_list",
-        description: "Get the full list of drpy-node API interfaces with parameters and return examples",
+        description: "获取 drpy-node 完整的 API 接口列表，包含参数和返回示例。无参数。",
+        inputSchema: {
+            type: "object",
+            properties: {}
+        },
+      },
+      {
+        name: "analyze_website_structure",
+        description: "抓取目标网址的 HTML，并移除无用的 script、style、meta 等标签，返回精简后的 DOM 结构。这能极大降低 token 消耗，帮助 AI 快速分析出正确的 CSS 选择器以编写 ds 源。",
+        inputSchema: zodToJsonSchema(
+          z.object({
+            url: z.string().describe("需要抓取分析的目标网址（必须完整包含 http/https）。"),
+            options: z.object({
+              method: z.string().optional().describe("HTTP 请求方法，如 'GET' 或 'POST'。"),
+              headers: z.record(z.string()).optional().describe("HTTP 请求头键值对，用于模拟浏览器、携带 Cookie 或绕过反爬机制。"),
+            }).optional().describe("请求选项（可选）。"),
+          })
+        ),
+      },
+      {
+        name: "get_claw_ds_skill",
+        description: "获取自动化生成 ds 源的 AI 提示词（Prompt）和代码模板。在为用户编写新的 drpy 源时，请先调用此工具获取编写规范和格式。无参数。",
         inputSchema: {
             type: "object",
             properties: {}
@@ -144,39 +170,39 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "fetch_spider_url",
-        description: "Fetch a URL using drpy-node's request library to debug connectivity and anti-crawling measures (UA/headers).",
+        description: "使用 drpy-node 内置的请求库获取指定 URL 的内容。主要用于调试网站连通性、测试请求头、User-Agent 等反爬机制。",
         inputSchema: zodToJsonSchema(
           z.object({
-            url: z.string().describe("URL to fetch"),
+            url: z.string().describe("要抓取的目标网址。"),
             options: z.object({
-              method: z.string().optional().describe("HTTP method (GET, POST, etc.)"),
-              headers: z.record(z.string()).optional().describe("HTTP headers (User-Agent, Cookie, Referer, etc.)"),
-              data: z.any().optional().describe("Request body for POST/PUT"),
-            }).optional().describe("Request options"),
+              method: z.string().optional().describe("HTTP 请求方法（GET, POST 等）。"),
+              headers: z.record(z.string()).optional().describe("HTTP 请求头对象（User-Agent, Cookie, Referer 等）。"),
+              data: z.any().optional().describe("POST/PUT 请求的 Body 数据。"),
+            }).optional().describe("请求选项。"),
           })
         ),
       },
       {
         name: "debug_spider_rule",
-        description: "Debug drpy spider rules by parsing HTML or fetching URL",
+        description: "调试 drpy 的爬虫规则（Rule）。可以通过提供 HTML 或 URL，并应用指定的 cheerio 提取规则进行测试。",
         inputSchema: zodToJsonSchema(
           z.object({
-            html: z.string().optional().describe("HTML content to parse"),
-            url: z.string().optional().describe("URL to fetch and parse"),
-            rule: z.string().describe("The drpy rule to apply (e.g. '.list li', 'a&&href')"),
-            mode: z.enum(["pdfa", "pdfh", "pd"]).describe("Parsing mode: pdfa (list), pdfh (html), pd (url)"),
-            baseUrl: z.string().optional().describe("Base URL for resolving relative links"),
+            html: z.string().optional().describe("要解析的 HTML 字符串内容（如果提供了 url，则可省略此项）。"),
+            url: z.string().optional().describe("要抓取并解析的目标网址（如果提供了 html，则优先使用 html）。"),
+            rule: z.string().describe("drpy 规则语法字符串（例如 '.list li', 'a&&href', 'img&&data-src'）。"),
+            mode: z.enum(["pdfa", "pdfh", "pd"]).describe("解析模式：'pdfa' (获取列表数组), 'pdfh' (获取 HTML/节点文本), 'pd' (获取并处理 URL 链接)。"),
+            baseUrl: z.string().optional().describe("用于解析相对链接的 Base URL（通常与目标网址一致）。"),
             options: z.object({
               method: z.string().optional(),
               headers: z.record(z.string()).optional(),
               data: z.any().optional(),
-            }).optional().describe("Request options for URL fetch"),
+            }).optional().describe("抓取 URL 时的请求选项（包含 method, headers, data）。"),
           })
         ),
       },
       {
         name: "get_spider_template",
-        description: "Get a standard template for creating a new drpy JS source",
+        description: "获取创建新的 drpy JS 源文件的标准代码模板。无参数。",
         inputSchema: {
             type: "object",
             properties: {}
@@ -184,7 +210,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "get_drpy_libs_info",
-        description: "Get information about available global helper functions and libraries in drpy environment",
+        description: "获取 drpy 环境中可用的全局辅助函数和库的信息（例如 req, pd, pdfh, jsp 等的使用说明）。无参数。",
         inputSchema: {
             type: "object",
             properties: {}
@@ -192,47 +218,47 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "read_logs",
-        description: "Read the latest application logs",
+        description: "读取应用最近的运行日志。用于排查报错或系统运行状态。",
         inputSchema: {
           type: "object",
           properties: {
-            lines: { type: "number", description: "Number of lines to read (default: 50)" }
+            lines: { type: "number", description: "要读取的日志行数（默认 50 行）。" }
           }
         }
       },
       {
         name: "sql_query",
-        description: "Execute a read-only SQL query on the project database",
+        description: "在项目的数据库上执行只读 SQL 查询。用于诊断数据库数据。",
         inputSchema: {
           type: "object",
           properties: {
-            query: { type: "string", description: "SQL query to execute" }
+            query: { type: "string", description: "要执行的 SQL 语句（如 'SELECT * FROM users LIMIT 10'）。" }
           },
           required: ["query"]
         }
       },
       {
         name: "manage_config",
-        description: "Read or update the project configuration (config/env.json)",
+        description: "读取或更新项目的配置信息（通常位于 config/env.json 中）。",
         inputSchema: {
           type: "object",
           properties: {
-            action: { type: "string", enum: ["get", "set"], description: "Action to perform" },
-            key: { type: "string", description: "Config key (dot notation supported for nested keys, optional for 'get')" },
-            value: { type: "string", description: "Value to set (required for 'set', JSON string supported)" }
+            action: { type: "string", enum: ["get", "set"], description: "操作类型：'get' (读取) 或 'set' (更新)。" },
+            key: { type: "string", description: "配置键名，支持点语法读取嵌套属性（例如 'system.timeout'）。执行 'get' 时若不传则返回全部配置。" },
+            value: { type: "string", description: "要设置的值（当 action 为 'set' 时必填，支持 JSON 字符串形式）。" }
           },
           required: ["action"]
         }
       },
       {
         name: "validate_spider",
-        description: "Validate a drpy spider file (syntax check + structure validation)",
+        description: "验证 drpy 爬虫源文件的正确性，包括语法检查和 Rule 对象结构验证。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "File path relative to project root",
+              description: "相对于项目根目录的爬虫文件路径（例如 'spider/js/test.js'）。",
             },
           },
           required: ["path"],
@@ -240,13 +266,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "check_syntax",
-        description: "Check syntax of a JavaScript file",
+        description: "检查指定 JavaScript 文件的语法是否正确。",
         inputSchema: {
           type: "object",
           properties: {
             path: {
               type: "string",
-              description: "File path relative to project root",
+              description: "相对于项目根目录的 JS 文件路径。",
             },
           },
           required: ["path"],
@@ -254,7 +280,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "restart_service",
-        description: "Restart the drpy-node service (assumes PM2 is used with name 'drpys')",
+        description: "重启 drpy-node 服务。通常在修改了核心配置后调用（假定使用 pm2 且进程名为 'drpys'）。无参数。",
         inputSchema: {
           type: "object",
           properties: {},
@@ -283,9 +309,55 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 });
 
 async function runServer() {
-  const transport = new StdioServerTransport();
-  await server.connect(transport);
-  console.error("Drpy Node MCP Server running on stdio");
+  const mode = process.env.MCP_MODE || process.argv[2] || 'stdio';
+  
+  if (mode === 'stdio') {
+    const transport = new StdioServerTransport();
+    await server.connect(transport);
+    console.error("Drpy Node MCP Server running on stdio");
+  } else if (mode === 'sse' || mode === 'http') {
+    const fastify = Fastify({ logger: true });
+    
+    await fastify.register(cors, {
+      origin: true
+    });
+    
+    let transport;
+
+    fastify.get("/sse", async (request, reply) => {
+      // The SSEServerTransport expects standard Node.js req/res objects
+      transport = new SSEServerTransport("/message", reply.raw);
+      await server.connect(transport);
+      console.log("SSE Client connected");
+    });
+
+    fastify.post("/message", async (request, reply) => {
+      if (!transport) {
+        reply.code(400).send("No active SSE connection");
+        return;
+      }
+      try {
+        await transport.handlePostMessage(request.raw, reply.raw);
+      } catch (e) {
+        console.error("Error handling message:", e);
+        if (!reply.raw.headersSent) {
+          reply.code(500).send(e.message);
+        }
+      }
+    });
+
+    const port = process.env.PORT || 57570;
+    try {
+      await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+      console.log(`Drpy Node MCP Server running on http://localhost:${port}/sse`);
+    } catch (err) {
+      fastify.log.error(err);
+      process.exit(1);
+    }
+  } else {
+    console.error(`Unknown mode: ${mode}. Use 'stdio', 'sse', or 'http'`);
+    process.exit(1);
+  }
 }
 
 runServer().catch((error) => {

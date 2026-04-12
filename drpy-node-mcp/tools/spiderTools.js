@@ -1,5 +1,6 @@
+import * as cheerio from "cheerio";
 import fs from "fs-extra";
-import { resolvePath, isSafePath } from "../utils/pathHelper.js";
+import { resolvePath, isSafePath, PROJECT_ROOT } from "../utils/pathHelper.js";
 import { decodeDsSource } from "../utils/dsHelper.js";
 import { exec } from "child_process";
 import util from "util";
@@ -11,9 +12,9 @@ const execPromise = util.promisify(exec);
 // Import project utils
 let jsoup, req;
 try {
-    const htmlParser = await import("../../libs_drpy/htmlParser.js");
+    const htmlParser = await import("file://" + path.join(PROJECT_ROOT, "libs_drpy/htmlParser.js"));
     jsoup = htmlParser.jsoup;
-    const reqModule = await import("../../utils/req.js");
+    const reqModule = await import("file://" + path.join(PROJECT_ROOT, "utils/req.js"));
     req = reqModule.default;
 } catch (e) {
     console.error("Warning: Failed to import project utils in spiderTools:", e.message);
@@ -42,6 +43,97 @@ export const list_sources = async () => {
             }, null, 2)
         }]
     }
+};
+
+export const analyze_website_structure = async (args) => {
+    if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
+    const { url, options } = args;
+    try {
+        const config = options || {};
+        if (!config.method) config.method = 'GET';
+        config.headers = config.headers || {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
+        };
+        const res = await req(url, config);
+        
+        const $ = cheerio.load(res.data);
+        
+        // Remove junk to reduce context size
+        $('script, style, link, meta, noscript, iframe, svg, path, nav, footer').remove();
+        
+        // Simplify the DOM by extracting main structural elements
+        // For LLMs, a summary of common list items or a simplified HTML is best
+        let simplifiedHtml = $('body').html() || '';
+        simplifiedHtml = simplifiedHtml.replace(/\n\s*\n/g, '\n').substring(0, 15000); // Limit to 15k chars
+        
+        return {
+            content: [{
+                type: "text",
+                text: `URL: ${url}\nTitle: ${$('title').text()}\n\nSimplified HTML Structure:\n${simplifiedHtml}`
+            }]
+        };
+    } catch (e) {
+        return {
+            isError: true,
+            content: [{ type: "text", text: `Fetch Error: ${e.message}` }]
+        };
+    }
+};
+
+export const get_claw_ds_skill = async () => {
+    const skillContent = `
+# ds源自动生成 Skill (基于 claw-ds)
+
+## 核心理念
+不写源，只喂它 skill。你可以使用 \`analyze_website_structure\` 抓取并分析目标网站的结构，然后根据以下规则生成 drpy 的 ds 源。
+
+## ds源 规则模板
+\`\`\`javascript
+var rule = {
+    title: '网站名称',
+    host: 'https://www.example.com',
+    url: '/vod/show/id/fyclass/page/fypage.html',
+    searchUrl: '/vod/search/page/fypage/wd/**.html',
+    searchable: 2,
+    quickSearch: 0,
+    headers: {
+        'User-Agent': 'MOBILE_UA'
+    },
+    class_name: '电影&电视剧&综艺&动漫',
+    class_url: '1&2&3&4',
+    play_parse: true,
+    lazy: '',
+    limit: 6,
+    推荐: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
+    一级: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
+    二级: {
+        title: 'h1&&Text;.desc&&Text',
+        img: '.lazyload&&data-src',
+        desc: '.info&&Text',
+        content: '.content&&Text',
+        tabs: '.nav-tabs a',
+        lists: '.playlist li'
+    },
+    搜索: '*'
+}
+\`\`\`
+
+## 编写要求
+1. **分析**: 调用 \`analyze_website_structure\` 工具，查看网站去噪后的 DOM。
+2. **选择器**: 使用 cheerio 语法，如 \`.class\`, \`#id\`, \`tag\`。
+3. **属性提取**: 
+   - \`&&Text\` 提取文本
+   - \`&&href\` 提取链接
+   - \`&&src\` 或 \`&&data-src\` 提取图片
+4. **层级结构**: 列表项使用 \`;\` 分隔 (如 \`列表元素选择器;标题;图片;描述;链接\`)。
+5. **动态内容**: 如果有加密或复杂逻辑，可以编写 \`async function\`。
+`;
+    return {
+        content: [{
+            type: "text",
+            text: skillContent
+        }]
+    };
 };
 
 export const get_routes_info = async () => {
