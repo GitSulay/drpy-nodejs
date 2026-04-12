@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import http from "node:http";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
@@ -415,44 +416,52 @@ async function runServer() {
     await server.connect(transport);
     console.error("Drpy Node MCP Server running on stdio");
   } else if (mode === 'sse') {
-    const fastify = Fastify({ logger: true });
-    await fastify.register(cors, { origin: true });
-    
     const transports = new Map();
 
-    fastify.get("/sse", async (request, reply) => {
-      reply.hijack();
-      const server = createServer();
-      const transport = new SSEServerTransport("/message", reply.raw);
-      transports.set(transport.sessionId, { server, transport });
-      transport.onclose = () => {
-        transports.delete(transport.sessionId);
-        console.log(`SSE Client disconnected: ${transport.sessionId}`);
-      };
-      await server.connect(transport);
-      console.log(`SSE Client connected: ${transport.sessionId}`);
-    });
+    const httpServer = http.createServer(async (req, res) => {
+      const url = new URL(req.url, `http://${req.headers.host}`);
 
-    fastify.post("/message", async (request, reply) => {
-      reply.hijack();
-      const sessionId = new URL(request.url, `http://${request.headers.host}`).searchParams.get("sessionId");
-      const entry = sessionId ? transports.get(sessionId) : [...transports.values()].pop();
-      if (!entry) {
-        reply.raw.writeHead(400, { "Content-Type": "application/json" });
-        reply.raw.end(JSON.stringify({ error: "No active SSE connection" }));
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "*");
+
+      if (req.method === "OPTIONS") {
+        res.writeHead(204).end();
         return;
       }
-      await entry.transport.handlePostMessage(request.raw, reply.raw);
+
+      if (req.method === "GET" && url.pathname === "/sse") {
+        const mcpServer = createServer();
+        const transport = new SSEServerTransport("/message", res);
+        transports.set(transport.sessionId, { server: mcpServer, transport });
+        transport.onclose = () => {
+          transports.delete(transport.sessionId);
+          console.log(`SSE Client disconnected: ${transport.sessionId}`);
+        };
+        await mcpServer.connect(transport);
+        console.log(`SSE Client connected: ${transport.sessionId}`);
+        return;
+      }
+
+      if (req.method === "POST" && url.pathname === "/message") {
+        const sessionId = url.searchParams.get("sessionId");
+        const entry = sessionId ? transports.get(sessionId) : [...transports.values()].pop();
+        if (!entry) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "No active SSE connection" }));
+          return;
+        }
+        await entry.transport.handlePostMessage(req, res);
+        return;
+      }
+
+      res.writeHead(404).end();
     });
 
     const port = process.env.PORT || 57579;
-    try {
-      await fastify.listen({ port: Number(port), host: '0.0.0.0' });
+    httpServer.listen(Number(port), '0.0.0.0', () => {
       console.log(`Drpy Node MCP Server (SSE) running on http://localhost:${port}/sse`);
-    } catch (err) {
-      fastify.log.error(err);
-      process.exit(1);
-    }
+    });
   } else if (mode === 'http') {
     const fastify = Fastify({ logger: true });
     await fastify.register(cors, { origin: true });
