@@ -43,11 +43,14 @@ const toolHandlers = {
     fetch_spider_url: spiderTools.fetch_spider_url,
     analyze_website_structure: spiderTools.analyze_website_structure,
     get_claw_ds_skill: spiderTools.get_claw_ds_skill,
+    guess_spider_template: spiderTools.guess_spider_template,
     debug_spider_rule: spiderTools.debug_spider_rule,
     get_spider_template: spiderTools.get_spider_template,
     get_drpy_libs_info: spiderTools.get_drpy_libs_info,
     validate_spider: spiderTools.validate_spider,
     check_syntax: spiderTools.check_syntax,
+    extract_cms_filter: spiderTools.extract_cms_filter,
+    extract_iframe_src: spiderTools.extract_iframe_src,
     
     // API Tools
     get_drpy_api_list: apiTools.get_drpy_api_list,
@@ -164,8 +167,71 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         name: "get_claw_ds_skill",
         description: "获取自动化生成 ds 源的 AI 提示词（Prompt）和代码模板。在为用户编写新的 drpy 源时，请先调用此工具获取编写规范和格式。无参数。",
         inputSchema: {
-            type: "object",
-            properties: {}
+          type: "object",
+          properties: {},
+        },
+      },
+      {
+        name: "guess_spider_template",
+        description: "快速判断目标网站的源码是否符合 drpy 的内置模板（如 mx, mxpro, 首图, 首图2 等）。这能极大节省写源的代码量。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            url: {
+              type: "string",
+              description: "要抓取并分析的目标网址。",
+            },
+            options: {
+              type: "object",
+              description: "抓取 URL 时的请求选项（包含 headers）。",
+              properties: {
+                headers: { type: "object" },
+              }
+            }
+          },
+          required: ["url"],
+        },
+      },
+      {
+        name: "extract_cms_filter",
+        description: "专门用于解析常见 CMS（如 MacCMS/苹果CMS）的 filter（筛选）结构，如按年份、地区、类型等。辅助 AI 快速生成 drpy 格式的 filter 对象。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            url: {
+              type: "string",
+              description: "要抓取并分析的包含筛选条件的列表页网址（如 /list/1.html）。",
+            },
+            options: {
+              type: "object",
+              description: "抓取 URL 时的请求选项（包含 headers）。",
+              properties: {
+                headers: { type: "object" },
+              }
+            }
+          },
+          required: ["url"],
+        },
+      },
+      {
+        name: "extract_iframe_src",
+        description: "专门用于提取播放页中的 iframe src，辅助 AI 编写 lazy 函数中的直链抓取逻辑。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            url: {
+              type: "string",
+              description: "要抓取并分析的播放页网址（如 /play/1-1-1.html）。",
+            },
+            options: {
+              type: "object",
+              description: "抓取 URL 时的请求选项（包含 headers）。",
+              properties: {
+                headers: { type: "object" },
+              }
+            }
+          },
+          required: ["url"],
         },
       },
       {

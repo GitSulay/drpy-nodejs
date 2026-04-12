@@ -84,10 +84,38 @@ export const get_claw_ds_skill = async () => {
     const skillContent = `
 # ds源自动生成 Skill (基于 claw-ds)
 
-## 核心理念
-不写源，只喂它 skill。你可以使用 \`analyze_website_structure\` 抓取并分析目标网站的结构，然后根据以下规则生成 drpy 的 ds 源。
+## 核心理念与工作流 (必须严格遵循的 6 步拟人化流程)
+为了避免 AI 一次性输出几百行代码导致上下文爆炸、DOM 解析脆弱和频频报错，你**必须**按照以下“分步开发、步步验证”的流程编写 drpy 源：
+
+1. **模板分析**: 首先分析目标网站的整体 DOM 结构。
+   - **🚨 避坑指南 (模板继承陷阱)**：如果网站使用了现代前端框架（如 React/Vue）或 Tailwind CSS（例如类名包含 \`bg-[#409EFF]\`, \`flex\`, \`grid\` 等），或者其数据主要由接口 JSON 下发，**绝对不要继承任何内置模板**（不要写 \`模板: 'xxx'\`）。因为内置模板自带了强耦合的 DOM 选择器（如 \`class_parse\`, \`推荐\` 等），强行继承会导致无法抓取分类、推荐为空等各种冲突。此时应从头编写独立的纯净源。
+2. **分类与列表 (一级)**: 优先分析和编写 \`class_name\`、\`class_url\`（或 \`class_parse\`），接着编写 \`一级\` 规则，并利用本地沙盒脚本测试选择器。
+3. **搜索规则 (搜索)**: 编写并调试 \`搜索\` 规则。如果搜索页和列表页结构一致，请直接使用 \`搜索: '*'\` 进行极简复用。
+4. **详情页 (二级)**: 编写并调试 \`二级\` 规则。**关键技巧**：如果详情页结构极其复杂，但源码中包含了完整的 JSON 数据（如 \`var dyrs_vod_list = JSON.parse(...)\` 或 \`<script type="application/ld+json">\`），应当**放弃脆弱的 DOM 解析**，直接使用 \`二级: async function() { ... }\` 编写原生的 JS 脚本提取 JSON 构建 \`VOD\` 对象返回。
+   - **🚨 避坑指南 (async function 的 this 上下文)**：当你将 \`一级\`、\`二级\`、\`搜索\` 等规则重构为 \`async function() { ... }\` 时，解析引擎是通过 \`apply\` 绑定上下文的。因此**绝不能直接使用 \`input\` 等全局变量**，必须在函数首行解构获取：\`let { input, pdfa, pdfh, pd } = this;\`，否则会报错提示变量未定义并导致返回空数据！
+5. **播放链接 (lazy)**: 编写 \`lazy\` 解析。判断是否可以直接提取直链（\`parse: 0\`）还是需要 webview 嗅探（\`parse: 1\`）。
+6. **筛选配置 (filter)**: 最后，针对分类的筛选条件，补充并完善 \`filter\` 字典结构，并拼接 \`filter_url\`。
 
 ## ds源 规则模板
+drpy 支持强大的模板继承机制，常用的内置模板有：\`mx\` (苹果CMS), \`mxpro\`, \`mxone5\`, \`首图\`。
+（注意：仅当网站确实是传统 CMS 结构时才使用，否则请全量手写）
+
+### 示例 1：使用模板继承 (仅限传统 CMS)
+\`\`\`javascript
+var rule = {
+    title: '某某影视',
+    host: 'https://www.example.com',
+    模板: '首图', // 或 '自动', 'mxpro', 'mxone5'
+    // 下面只需覆盖和模板不一样的地方。比如它的 class_parse 不太一样：
+    class_parse: '.navbar-items li;a&&Text;a&&href;/(\\d+)',
+    // 比如搜索URL不一样
+    searchUrl: '/search.php#searchword=**;post',
+    // 强制开启免嗅
+    lazy: 'js: return input;'
+}
+\`\`\`
+
+### 示例 2：全量手写 (当网站结构非常特殊时)
 \`\`\`javascript
 var rule = {
     title: '网站名称',
@@ -119,14 +147,59 @@ var rule = {
 \`\`\`
 
 ## 编写要求
-1. **分析**: 调用 \`analyze_website_structure\` 工具，查看网站去噪后的 DOM。
+1. **分析与模板选择**: 
+   - 调用 \`analyze_website_structure\` 查看 DOM。
+   - 包含 \`.stui-vodlist\` 或 \`.myui-vodlist\` -> 尝试 \`模板: '首图'\`。
+   - 包含 \`.module-item\` -> 尝试 \`模板: 'mxpro'\`。
+   - 现代网站 (Tailwind/React/JSON 数据) -> **不要继承模板**。
 2. **选择器**: 使用 cheerio 语法，如 \`.class\`, \`#id\`, \`tag\`。
-3. **属性提取**: 
+4. **属性提取**: 
    - \`&&Text\` 提取文本
    - \`&&href\` 提取链接
    - \`&&src\` 或 \`&&data-src\` 提取图片
-4. **层级结构**: 列表项使用 \`;\` 分隔 (如 \`列表元素选择器;标题;图片;描述;链接\`)。
-5. **动态内容**: 如果有加密或复杂逻辑，可以编写 \`async function\`。
+5. **层级结构**: 列表项使用 \`;\` 分隔 (如 \`列表元素选择器;标题;图片;描述;链接\`)。
+6. **分类抓取 (\`class_parse\`)**:
+   - 当网站存在“伦理”、“福利”等敏感分类时，**严禁使用**硬编码的 \`class_name\` 和 \`class_url\`！
+   - 必须使用 \`class_parse\` 动态抓取分类。
+   - 语法格式：\`节点选择器;分类名选择器;链接选择器;链接正则提取分类ID\`。
+   - 示例：\`class_parse: '.top_nav li;a&&Text;a&&href;.*/list/(.*?).html',\` (这会从 /list/1.html 中提取出 '1' 作为分类ID)。
+7. **筛选配置**:
+   - 如果网站有筛选，可以开启 \`filterable: 1\`，并在 \`url\` 中加上 \`?xxx=fyfilter\` 参数。
+   - 使用 \`filter_url\` 指定拼接规则，如 \`{{fl.class}}-{{fl.area}}-{{fl.year}}\`。
+   - 配置 \`filter\` 对象。如果所有分类的筛选条件完全一致，**必须使用 \`'*'\` 作为 key 来简化代码**，例如：
+     \`\`\`javascript
+     filter: {
+         '*': [
+             { key: 'area', name: '地区', value: [{n: '全部', v: ''}, {n: '大陆', v: '大陆'}] },
+             { key: 'year', name: '年份', value: [{n: '全部', v: ''}, {n: '2024', v: '2024'}] }
+         ]
+     }
+     \`\`\`
+7. **Lazy 解析规则 (极其关键)**:
+   - \`lazy\` 函数返回对象的 \`parse\` 和 \`jx\` 属性非常重要！
+   - \`parse: 0\`：表示返回的 \`url\` 是**真实的视频直链** (如 .m3u8, .mp4 等)，可以直接播放。
+   - \`parse: 1\`：表示返回的 \`url\` 仍然是一个**网页/非直链**，需要客户端继续 Webview 嗅探。
+   - \`jx: 0\`：表示**不需要解析** (通常用于普通网站或直链)。
+   - \`jx: 1\`：表示**需要解析** (专门针对优酷、爱奇艺、腾讯等正版视频网站才开启)。
+   - **示例**:
+     \`\`\`javascript
+     lazy: \`js:
+         let html = await request(input);
+         let src = pdfh(html, "iframe&&src");
+         if (src) {
+             // 拿到带 m3u8 的真实播放地址，直接放行 (parse: 0)
+             if (src.includes('.m3u8') || src.includes('.mp4')) {
+                 input = { parse: 0, url: src, jx: 0 };
+             } else {
+                 // 拿到的是第三方接口，需要继续嗅探 (parse: 1)
+                 input = { parse: 1, url: src, jx: 0 };
+             }
+         } else {
+             input = { parse: 1, url: input, jx: 0 };
+         }
+         return input;
+     \`
+     \`\`\`
 `;
     return {
         content: [{
@@ -155,6 +228,48 @@ export const get_routes_info = async () => {
                 registered_controllers: registered
             }, null, 2)
         }]
+    };
+};
+
+export const guess_spider_template = async (args) => {
+    try {
+        const { url, options = {} } = args;
+        if (!req) {
+            throw new Error("req utility is not available. Please ensure drpy-node utils are configured correctly.");
+        }
+
+        const res = await req(url, options);
+        const html = typeof res === 'object' && res.data ? res.data : res;
+        const $ = cheerio.load(html);
+
+        let matchedTemplate = '未匹配到任何内置模板';
+        
+        // 基于 drpy-node/libs_drpy/template.js 的特征进行探测
+        if ($('.stui-header__menu').length > 0 || $('.stui-vodlist').length > 0) {
+            matchedTemplate = '首图2 (stui-vodlist特征)';
+        } else if ($('.myui-header__menu').length > 0 || $('.myui-vodlist').length > 0) {
+            matchedTemplate = '首图 (myui-vodlist特征)';
+        } else if ($('.module-poster-item').length > 0 || $('.module-item').length > 0) {
+            matchedTemplate = 'mxpro (module-item特征)';
+        } else if ($('.module-list').length > 0 && $('.module-items').length > 0) {
+            matchedTemplate = 'mxone5 (module-items特征)';
+        } else if ($('.top_nav').length > 0 || $('.cbox_list').length > 0) {
+            matchedTemplate = 'mx (top_nav特征)';
+        } else if ($('rss').length > 0 || $('video').length > 0 || html.includes('<?xml')) {
+            matchedTemplate = '采集1 (XML/RSS特征)';
+        }
+
+        return {
+            content: [{
+                type: "text",
+                text: `URL: ${url}\nTitle: ${$('title').text().trim()}\n\n分析结果: ${matchedTemplate}\n\n提示: 如果匹配到了内置模板，你可以在编写 rule 时直接设置 "模板: '匹配的模板名'"，并只覆盖特殊字段。`
+            }]
+        };
+    } catch (e) {
+        return {
+            content: [{ type: "text", text: `Error guessing template: ${e.message}` }],
+            isError: true
+        };
     }
 };
 
@@ -183,6 +298,95 @@ export const fetch_spider_url = async (args) => {
         return {
             isError: true,
             content: [{ type: "text", text: `Fetch Error: ${e.message}\nResponse: ${e.response ? JSON.stringify(e.response.data) : 'No response'}` }]
+        };
+    }
+};
+
+export const extract_cms_filter = async (args) => {
+    if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
+    const { url, options } = args;
+    try {
+        const config = options || {};
+        if (!config.method) config.method = 'GET';
+        config.headers = config.headers || {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        };
+        const res = await req(url, config);
+        const $ = cheerio.load(res.data);
+        
+        let filterObj = {};
+        
+        // 常见的筛选容器
+        const filterBlocks = $('.stui-screen__list, .myui-screen__list, .module-screen, .screen-list, dl.type');
+        if (filterBlocks.length === 0) {
+            return {
+                content: [{ type: "text", text: `URL: ${url}\n未找到常见的 CMS 筛选块特征（如 .stui-screen__list 等）。建议手动检查 DOM。` }]
+            };
+        }
+
+        let filterText = "";
+        filterBlocks.each((idx, el) => {
+            let filterName = $(el).find('span.text-muted, dt').text().trim() || `filter_${idx}`;
+            let options = [];
+            $(el).find('a').each((i, a) => {
+                options.push({
+                    name: $(a).text().trim(),
+                    url: $(a).attr('href')
+                });
+            });
+            filterText += `Filter [${filterName}]:\n`;
+            options.forEach(opt => {
+                filterText += `  - ${opt.name} : ${opt.url}\n`;
+            });
+            filterText += "\n";
+        });
+
+        return {
+            content: [{
+                type: "text",
+                text: `成功提取到筛选结构信息：\n${filterText}\n你可以根据 href 中的参数（如 id, year, area, order）构造 drpy 的 filter 对象。\n注意：如果所有分类的筛选条件完全一致，请使用 '*' 作为 filter 的 key，例如：\nfilter: { '*': [{ key: 'area', name: '地区', value: [...] }] }`
+            }]
+        };
+    } catch (e) {
+        return {
+            isError: true,
+            content: [{ type: "text", text: `Fetch Error: ${e.message}` }]
+        };
+    }
+};
+
+export const extract_iframe_src = async (args) => {
+    if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
+    const { url, options } = args;
+    try {
+        const config = options || {};
+        if (!config.method) config.method = 'GET';
+        config.headers = config.headers || {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        };
+        const res = await req(url, config);
+        const $ = cheerio.load(res.data);
+        
+        const iframes = $('iframe');
+        if (iframes.length === 0) {
+            return { content: [{ type: "text", text: `在页面中未找到 iframe 标签。你可以考虑检查页面中的 script 数据（如 player_aaaa）。` }] };
+        }
+        
+        let iframeInfo = "";
+        iframes.each((i, el) => {
+            iframeInfo += `[iframe ${i+1}] src: ${$(el).attr('src')}\n`;
+        });
+        
+        return {
+            content: [{
+                type: "text",
+                text: `URL: ${url}\n找到以下 iframe：\n${iframeInfo}\n这通常用于 lazy 函数中抓取直链，例如：\nvar src = pdfh(await request(input), "iframe&&src");\n// 注意规则：\n// 1. 若 src 是直链(.m3u8, .mp4)，给 input 赋值 {parse: 0, url: src, jx: 0}\n// 2. 若 src 只是第三方网页，需要继续嗅探，给 input 赋值 {parse: 1, url: src, jx: 0}\n// 3. 只有当目标是 爱/优/腾 等正版视频平台时，才返回 jx: 1 进行服务端解析。\n// 4. 最后必须加上 return input;`
+            }]
+        };
+    } catch (e) {
+        return {
+            isError: true,
+            content: [{ type: "text", text: `Fetch Error: ${e.message}` }]
         };
     }
 };

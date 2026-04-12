@@ -681,7 +681,7 @@ export async function playParse(rule, flag, id, flags) {
 
 export async function playParseAfter(rule, obj, playUrl, flag) {
     let common_play = {
-        parse: SPECIAL_URL.test(playUrl) || /^(push:)/.test(playUrl) ? 0 : 1,
+        parse: SPECIAL_URL.test(playUrl) || /^(push:)/.test(playUrl) || /\.(m3u8|mp4|m4a|mp3)/.test(playUrl) ? 0 : 1,
         url: playUrl,
         flag: flag,
         jx: tellIsJx(playUrl)
@@ -694,7 +694,7 @@ export async function playParseAfter(rule, obj, playUrl, flag) {
     } else if (is_lazy_function || is_lazy_function_str) {
         try {
             lazy_play = typeof (obj) === 'object' ? obj : {
-                parse: SPECIAL_URL.test(obj) || /^(push:)/.test(obj) ? 0 : 1,
+                parse: SPECIAL_URL.test(obj) || /^(push:)/.test(obj) || /\.(m3u8|mp4|m4a|mp3)/.test(obj) ? 0 : 1,
                 jx: tellIsJx(obj),
                 url: obj
             };
@@ -1417,6 +1417,13 @@ export async function commonLazyParse(moduleObject, method, injectVars, args) {
     const tmpLazyFunction = async function (flag, id, flags) {
         let {input} = this;
         log('[tmpLazyFunction] input:', input);
+        if (/\.(m3u8|mp4|m4a|mp3)/.test(input)) {
+            return {
+                parse: 0,
+                jx: 0,
+                url: input,
+            };
+        }
         let html = await executeSandboxFunction('request', [sandboxString(input), {}], moduleObject.context, '[commonLazyParse] 获取播放页源码失败');
         let hconf_match = html.match(/r player_.*?=(.*?)</);
         if (hconf_match) {
