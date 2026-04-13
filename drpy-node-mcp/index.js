@@ -4,6 +4,7 @@ import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import {
@@ -465,21 +466,70 @@ async function runServer() {
   } else if (mode === 'http') {
     const fastify = Fastify({ logger: true });
     await fastify.register(cors, { origin: true });
-    
-    const server = createServer();
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-    });
-    await server.connect(transport);
-    
+
+    const transports = new Map();
+
     fastify.all("/mcp", async (request, reply) => {
-      reply.hijack();
-      await transport.handleRequest(request.raw, reply.raw, request.body);
+      const sessionId = request.headers['mcp-session-id'];
+
+      if (sessionId && transports.has(sessionId)) {
+        const entry = transports.get(sessionId);
+        reply.hijack();
+        await entry.transport.handleRequest(request.raw, reply.raw, request.body);
+        return;
+      }
+
+      if (!sessionId && request.method === 'POST' && isInitializeRequest(request.body)) {
+        const mcpServer = createServer();
+        const transport = new StreamableHTTPServerTransport({
+          sessionIdGenerator: () => randomUUID(),
+          onsessioninitialized: (sid) => {
+            transports.set(sid, { server: mcpServer, transport });
+          },
+        });
+        transport.onclose = () => {
+          const sid = transport.sessionId;
+          if (sid && transports.has(sid)) {
+            transports.delete(sid);
+          }
+        };
+        await mcpServer.connect(transport);
+        reply.hijack();
+        await transport.handleRequest(request.raw, reply.raw, request.body);
+        return;
+      }
+
+      reply.code(400);
+      reply.send({
+        jsonrpc: '2.0',
+        error: {
+          code: -32000,
+          message: 'Bad Request: No valid session ID provided',
+        },
+        id: null,
+      });
     });
 
     fastify.all("/mcp/*", async (request, reply) => {
-      reply.hijack();
-      await transport.handleRequest(request.raw, reply.raw, request.body);
+      const url = new URL(request.url, `http://${request.headers.host}`);
+      const sessionId = url.pathname.split('/mcp/')[1] || request.headers['mcp-session-id'];
+
+      if (sessionId && transports.has(sessionId)) {
+        const entry = transports.get(sessionId);
+        reply.hijack();
+        await entry.transport.handleRequest(request.raw, reply.raw, request.body);
+        return;
+      }
+
+      reply.code(400);
+      reply.send({
+        jsonrpc: '2.0',
+        error: {
+          code: -32000,
+          message: 'Bad Request: No valid session ID provided',
+        },
+        id: null,
+      });
     });
 
     const port = process.env.PORT || 57579;
