@@ -31,6 +31,121 @@ Steps:
 3. **Apply**: `restart_service` if config changed.
 ```
 
+---
+
+## DS Source Auto-Generation Guide (claw-ds)
+
+### Core Workflow (6-Step Incremental Process)
+To avoid context overflow and fragile DOM parsing, you **must** follow this step-by-step workflow:
+
+1. **Template Analysis**: Analyze the target website's DOM structure first.
+   - **Warning (Template Inheritance Trap)**: If the site uses modern frameworks (React/Vue) or Tailwind CSS (class names like `bg-[#409EFF]`, `flex`, `grid`), or data comes from JSON APIs, **do NOT inherit any built-in template** (do not use `模板: 'xxx'`). Built-in templates come with tightly coupled DOM selectors that will conflict. Write a clean standalone source instead.
+2. **Categories & List (一级)**: Prioritize `class_name`, `class_url` (or `class_parse`), then write `一级` rules and test selectors with `debug_spider_rule`.
+   - **Warning (debug_spider_rule usage)**: When using `pdfa` mode to test list rules, **never pass a full drpy rule with semicolons `;`** (e.g., `.module-item;a&&title...`). `pdfa` only accepts pure CSS selectors (e.g., `.module-item`). Test the list selector first, then test inner attribute extraction with `pdfh` mode.
+3. **Search Rules (搜索)**: Write and debug `搜索` rules. If the search page structure matches the list page, use `搜索: '*'` for simple reuse. If regular search is blocked by anti-crawl (e.g., CAPTCHA), try finding an open JSON suggestion API (e.g., `/ajax/suggest`) and use `async function` to parse JSON.
+4. **Detail Page (二级)**: Write and debug `二级` rules. **Key technique**: If the detail page is extremely complex but contains complete JSON data (e.g., `var dyrs_vod_list = JSON.parse(...)` or `<script type="application/ld+json">`), **abandon fragile DOM parsing** and use `二级: async function() { ... }` to extract JSON and build the `VOD` object directly.
+   - **Warning (async function `this` context)**: When rewriting rules as `async function() { ... }`, the engine binds context via `apply`. You **must** destructure at the top: `let { input, pdfa, pdfh, pd } = this;` — never use `input` directly as a global variable!
+5. **Play Links (lazy)**: Write `lazy` parsing. Determine if you can extract direct links (`parse: 0`) or need webview sniffing (`parse: 1`). **Important**: If using `js:` string form, always include `return input;` or there will be no return value!
+6. **Filter Config (filter)**: For category filters, **always use `extract_website_filter` tool** — never fabricate manually! If filters are spread across multiple category pages, use the `urls` array parameter. **Set `gzip: true`** to get a Base64-encoded compressed string (use pure base64 without `gzip:` prefix). Append filter keys to `filter_url`.
+
+### Rule Template
+drpy supports template inheritance. Common built-in templates: `mx` (MacCMS), `mxpro`, `mxone5`, `首图`.
+(Only use when the site is a traditional CMS; otherwise write everything from scratch.)
+
+**Example 1: Template Inheritance (traditional CMS only)**
+```javascript
+var rule = {
+    title: 'Example',
+    host: 'https://www.example.com',
+    模板: '首图',
+    class_parse: '.navbar-items li;a&&Text;a&&href;/(\\d+)',
+    searchUrl: '/search.php#searchword=**;post',
+    lazy: 'js: return input;'
+}
+```
+
+**Example 2: Full Manual (for unique site structures)**
+```javascript
+var rule = {
+    title: 'Site Name',
+    host: 'https://www.example.com',
+    url: '/vod/show/id/fyclass/page/fypage.html',
+    searchUrl: '/vod/search/page/fypage/wd/**.html',
+    searchable: 2,
+    quickSearch: 0,
+    headers: { 'User-Agent': 'MOBILE_UA' },
+    class_name: 'Movies&TV&Variety&Anime',
+    class_url: '1&2&3&4',
+    play_parse: true,
+    lazy: 'js: return input;',
+    limit: 6,
+    推荐: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
+    一级: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
+    二级: {
+        title: 'h1&&Text;.desc&&Text',
+        img: '.lazyload&&data-src',
+        desc: '.info&&Text',
+        content: '.content&&Text',
+        tabs: '.nav-tabs a',
+        lists: '.playlist li'
+    },
+    搜索: '*'
+}
+```
+
+### Writing Requirements
+1. **Analysis & Template Selection**:
+   - Call `analyze_website_structure` to inspect DOM.
+   - Contains `.stui-vodlist` or `.myui-vodlist` -> try `模板: '首图'`.
+   - Contains `.module-item` -> try `模板: 'mxpro'`.
+   - Modern sites (Tailwind/React/JSON data) -> **do NOT inherit templates**.
+2. **Selectors**: Use cheerio syntax (`.class`, `#id`, `tag`).
+3. **Attribute Extraction**:
+   - `&&Text` extracts text
+   - `&&href` extracts links
+   - `&&src` or `&&data-src` extracts images
+4. **Hierarchy**: List items separated by `;` (e.g., `list_selector;title;image;desc;link`).
+5. **Category Scraping (`class_parse`)**:
+   - When sensitive categories exist, **never hardcode** `class_name`/`class_url` — use `class_parse` dynamically.
+   - Syntax: `node_selector;name_selector;link_selector;regex_to_extract_id`.
+   - Example: `class_parse: '.top_nav li;a&&Text;a&&href;.*/list/(.*?).html'`
+6. **Filter Config**:
+   - Enable with `filterable: 1`, add `?xxx=fyfilter` in `url`.
+   - Use `filter_url` for joining rules, e.g., `{{fl.class}}-{{fl.area}}-{{fl.year}}`.
+   - If all categories share identical filters, use `'*'` as key:
+     ```javascript
+     filter: {
+         '*': [
+             { key: 'area', name: 'Area', value: [{n: 'All', v: ''}, {n: 'CN', v: 'CN'}] },
+             { key: 'year', name: 'Year', value: [{n: 'All', v: ''}, {n: '2024', v: '2024'}] }
+         ]
+     }
+     ```
+7. **Lazy Parsing Rules (Critical)**:
+   - `parse: 0`: returned `url` is a **direct video link** (.m3u8, .mp4), ready to play.
+   - `parse: 1`: returned `url` is still a **webpage/non-direct link**, needs webview sniffing.
+   - `jx: 0`: **no parsing needed** (for regular sites or direct links).
+   - `jx: 1`: **parsing needed** (only for premium sites like Youku, iQiyi, Tencent Video).
+   - **Example**:
+     ```javascript
+     lazy: `js:
+         let html = await request(input);
+         let src = pdfh(html, "iframe&&src");
+         if (src) {
+             if (src.includes('.m3u8') || src.includes('.mp4')) {
+                 input = { parse: 0, url: src, jx: 0 };
+             } else {
+                 input = { parse: 1, url: src, jx: 0 };
+             }
+         } else {
+             input = { parse: 1, url: input, jx: 0 };
+         }
+         return input;
+     `
+     ```
+
+---
+
 ## Knowledge Base (KB)
 
 ### 1. Source Structure (`rule` Object)
@@ -42,7 +157,7 @@ var rule = {
     class_name: 'Mov&TV', class_url: 'mov&tv', // or async class_parse
     play_parse: true,
     lazy: async function() { return { parse: 1, url: '...' } }, // or return 'url'
-    一级: '.list li;a&&title;img&&src;.desc&&Text;a&&href', // List: selector;attr...
+    一级: '.list li;a&&title;img&&src;.desc&&Text;a&&href',
     二级: '*', // Detail: '*' or { title: '...', ... }
     搜索: '*', // Search: '*' or async function
 }
@@ -114,13 +229,31 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
     }
     ```
 
+---
+
 ## Tool Reference
 | Tool | Usage |
 | :--- | :--- |
-| `fetch_spider_url` | Test connectivity/headers. |
-| `debug_spider_rule` | Test CSS/Regex selectors. |
-| `validate_spider` | Check `rule` structure. |
-| `check_syntax` | Validate JS syntax. |
-| `read_file` | Read & **Auto-Decrypt**. |
-| `get_spider_template` | Standard template. |
-| `manage_config` | Edit env.json. |
+| `list_directory` | List project files and directories. |
+| `read_file` | Read file content & **Auto-Decrypt** DS sources. |
+| `write_file` | Write/create source files. |
+| `delete_file` | Delete files or directories. |
+| `list_sources` | List all spider source files (spider/js & spider/catvod). |
+| `get_routes_info` | Show registered routes and controllers. |
+| `get_drpy_api_list` | Get full drpy-node API list with params and examples. |
+| `analyze_website_structure` | Fetch URL and return simplified DOM structure. |
+| `extract_website_filter` | Auto-extract filter config from category pages. |
+| `get_claw_ds_skill` | Get DS source auto-generation prompt/template. Supports `lang` param (`en`/`zh`). |
+| `guess_spider_template` | Detect if URL matches a built-in template (mx, mxpro, 首图, etc.). |
+| `extract_cms_filter` | Extract CMS-style (MacCMS) filter structures. |
+| `extract_iframe_src` | Extract iframe src from play pages. |
+| `fetch_spider_url` | Test connectivity/headers/response content. |
+| `debug_spider_rule` | Test CSS/Regex selectors with `pdfa`/`pdfh`/`pd` modes. |
+| `get_spider_template` | Get standard spider code template. |
+| `get_drpy_libs_info` | List available global helper functions. |
+| `read_logs` | Read recent application logs. |
+| `sql_query` | Execute read-only SQL queries on the database. |
+| `manage_config` | Read/update config (config/env.json). |
+| `validate_spider` | Check `rule` structure and syntax. |
+| `check_syntax` | Validate JS file syntax. |
+| `restart_service` | Restart drpy-node service (pm2). |

@@ -192,10 +192,16 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: "get_claw_ds_skill",
-        description: "获取自动化生成 ds 源的 AI 提示词（Prompt）和代码模板。在为用户编写新的 drpy 源时，请先调用此工具获取编写规范和格式。无参数。",
+        description: "获取自动化生成 ds 源的 AI 提示词（Prompt）和代码模板。在为用户编写新的 drpy 源时，请先调用此工具获取编写规范和格式。支持 lang 参数指定语言（en/zh），默认英文。",
         inputSchema: {
           type: "object",
-          properties: {},
+          properties: {
+            lang: {
+              type: "string",
+              description: "语言选择：'en' 返回英文版 skills.md，'zh' 返回中文版 skills-zh.md。默认 'en'。",
+              enum: ["en", "zh"],
+            },
+          },
         },
       },
       {
