@@ -145,6 +145,29 @@ var rule = {
      `
      ```
 
+### 6. 爬虫源测试
+**单接口测试（`test_spider_interface`）**：
+```javascript
+// 测试首页（分类 + 推荐）
+test_spider_interface({ source_name: '360影视[官]', interface: 'home' })
+// 测试一级（分类列表）
+test_spider_interface({ source_name: '360影视[官]', interface: 'category', class_id: '2' })
+// 测试二级（详情）
+test_spider_interface({ source_name: '360影视[官]', interface: 'detail', ids: '12345' })
+// 测试搜索
+test_spider_interface({ source_name: '360影视[官]', interface: 'search', keyword: '斗罗大陆' })
+// 测试播放
+test_spider_interface({ source_name: '360影视[官]', interface: 'play', play_url: '...', flag: '...' })
+```
+
+**自动化全流程评估（`evaluate_spider_source`）**：
+```javascript
+evaluate_spider_source({ source_name: '360影视[官]' })
+// 返回: { score: 0-100, valid: true/false, interfaces: {...}, evaluation: { details: [...] } }
+// 评分: 首页(20) + 一级(20) + 二级(25) + 播放(25) + 搜索(10)
+// 有效性: 一级 + 二级 + 播放 全部通过 = 源有效
+```
+
 ---
 
 ## 知识库 (KB)
@@ -258,3 +281,5 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `validate_spider` | 检查 `rule` 结构和语法。 |
 | `check_syntax` | 验证 JS 文件语法。 |
 | `restart_service` | 重启 drpy-node 服务（pm2）。 |
+| `test_spider_interface` | 测试源的单个接口（首页/一级/二级/搜索/播放）。 |
+| `evaluate_spider_source` | 自动化全流程评估：依次测试首页→一级→二级→搜索→播放并评分源的有效性。 |

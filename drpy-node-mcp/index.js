@@ -20,6 +20,7 @@ import * as spiderTools from "./tools/spiderTools.js";
 import * as dbTools from "./tools/dbTools.js";
 import * as systemTools from "./tools/systemTools.js";
 import * as apiTools from "./tools/apiTools.js";
+import * as spiderTestTools from "./tools/spiderTestTools.js";
 
 const serverInfo = {
   name: "drpy-node-mcp",
@@ -66,6 +67,10 @@ const toolHandlers = {
     read_logs: systemTools.read_logs,
     manage_config: systemTools.manage_config,
     restart_service: systemTools.restart_service,
+    
+    // Spider Test Tools
+    test_spider_interface: spiderTestTools.test_spider_interface,
+    evaluate_spider_source: spiderTestTools.evaluate_spider_source,
 };
 
 function setupServerHandlers(server) {
@@ -383,6 +388,75 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         inputSchema: {
           type: "object",
           properties: {},
+        },
+      },
+      {
+        name: "test_spider_interface",
+        description: "测试指定源的某个接口（首页/一级/二级/搜索/播放）。通过 localDsCore 引擎调用 getEngine 来验证接口返回数据是否正确。支持 home、category、detail、search、play 五个接口的单独测试。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            source_name: {
+              type: "string",
+              description: "源名称，对应 spider/js 目录下的文件名（不含 .js 后缀），例如 '360影视[官]'。",
+            },
+            interface: {
+              type: "string",
+              enum: ["home", "category", "detail", "search", "play"],
+              description: "要测试的接口类型：home=首页(分类+推荐)，category=一级(分类列表)，detail=二级(详情)，search=搜索，play=播放。",
+            },
+            class_id: {
+              type: "string",
+              description: "一级测试时的分类ID（interface=category时使用）。默认 '1'。",
+            },
+            ext: {
+              type: "string",
+              description: "一级测试时的筛选参数（base64编码），可选。",
+            },
+            ids: {
+              type: "string",
+              description: "二级测试时的影片ID（interface=detail时使用）。多个ID用逗号分隔。",
+            },
+            keyword: {
+              type: "string",
+              description: "搜索测试的关键词（interface=search时使用）。默认 '斗罗大陆'。",
+            },
+            play_url: {
+              type: "string",
+              description: "播放测试的URL（interface=play时必填）。",
+            },
+            flag: {
+              type: "string",
+              description: "播放测试的来源标识（interface=play时可选）。",
+            },
+          },
+          required: ["source_name", "interface"],
+        },
+      },
+      {
+        name: "evaluate_spider_source",
+        description: "自动化全流程评估源的有效性。自动依次测试首页→一级→二级→搜索→播放，并自动从上级结果中提取下级所需参数（分类ID、影片ID、播放URL）。一级+二级+播放均通过即判定源有效，总分100分（首页20+一级20+二级25+播放25+搜索10）。",
+        inputSchema: {
+          type: "object",
+          properties: {
+            source_name: {
+              type: "string",
+              description: "源名称，对应 spider/js 目录下的文件名（不含 .js 后缀），例如 '360影视[官]'。",
+            },
+            class_id: {
+              type: "string",
+              description: "手动指定一级测试的分类ID（可选，默认从首页自动提取第一个分类）。",
+            },
+            keyword: {
+              type: "string",
+              description: "搜索测试的关键词（可选，默认 '斗罗大陆'。设为空字符串则跳过搜索测试）。",
+            },
+            timeout_seconds: {
+              type: "number",
+              description: "整体超时时间（秒），默认120秒。",
+            },
+          },
+          required: ["source_name"],
         },
       },
     ],

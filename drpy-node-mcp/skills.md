@@ -144,6 +144,29 @@ var rule = {
      `
      ```
 
+### 6. Spider Source Testing
+**Test single interface (`test_spider_interface`)**:
+```javascript
+// Test home (categories + recommendations)
+test_spider_interface({ source_name: '360影视[官]', interface: 'home' })
+// Test category (一级列表)
+test_spider_interface({ source_name: '360影视[官]', interface: 'category', class_id: '2' })
+// Test detail (二级详情)
+test_spider_interface({ source_name: '360影视[官]', interface: 'detail', ids: '12345' })
+// Test search
+test_spider_interface({ source_name: '360影视[官]', interface: 'search', keyword: '斗罗大陆' })
+// Test play
+test_spider_interface({ source_name: '360影视[官]', interface: 'play', play_url: '...', flag: '...' })
+```
+
+**Automated full-flow evaluation (`evaluate_spider_source`)**:
+```javascript
+evaluate_spider_source({ source_name: '360影视[官]' })
+// Returns: { score: 0-100, valid: true/false, interfaces: {...}, evaluation: { details: [...] } }
+// Scoring: home(20) + category(20) + detail(25) + play(25) + search(10)
+// Validity: category + detail + play all working = source valid
+```
+
 ---
 
 ## Knowledge Base (KB)
@@ -257,3 +280,5 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `validate_spider` | Check `rule` structure and syntax. |
 | `check_syntax` | Validate JS file syntax. |
 | `restart_service` | Restart drpy-node service (pm2). |
+| `test_spider_interface` | Test a single interface (home/category/detail/search/play) of a spider source. |
+| `evaluate_spider_source` | Automated full-flow evaluation: tests home→category→detail→search→play and scores the source validity. |
