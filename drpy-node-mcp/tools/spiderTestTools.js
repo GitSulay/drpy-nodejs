@@ -101,8 +101,9 @@ async function testCategory(sourceName, classId, ext) {
 
 async function testDetail(sourceName, ids) {
     const start = performance.now();
+    const idsArray = Array.isArray(ids) ? ids : (typeof ids === "string" && ids.includes(",") ? ids.split(",") : [String(ids)]);
     try {
-        const data = await globalThis.getEngine(sourceName, { ac: "detail", ids });
+        const data = await globalThis.getEngine(sourceName, { ac: "detail", ids: idsArray });
         const duration = Math.round(performance.now() - start);
         const hasList = data && Array.isArray(data.list) && data.list.length > 0;
         const success = !!hasList;
@@ -170,7 +171,10 @@ export const test_spider_interface = async (args) => {
         case "category":
             return { content: [{ type: "text", text: JSON.stringify(await testCategory(source_name, class_id || "1", ext), null, 2) }] };
         case "detail":
-            return { content: [{ type: "text", text: JSON.stringify(await testDetail(source_name, ids || ""), null, 2) }] };
+            if (!ids) {
+                return { content: [{ type: "text", text: JSON.stringify({ error: "二级测试需要提供 ids 参数。可通过先测试一级接口获取 vod_id，或直接传入完整 ID（如 '2$QLRran7nTz8qNn'）" }, null, 2) }] };
+            }
+            return { content: [{ type: "text", text: JSON.stringify(await testDetail(source_name, ids), null, 2) }] };
         case "search":
             return { content: [{ type: "text", text: JSON.stringify(await testSearch(source_name, keyword || "斗罗大陆"), null, 2) }] };
         case "play":
@@ -255,7 +259,8 @@ export const evaluate_spider_source = async (args) => {
             results.evaluation.details.push(`✅ 二级: 正常 (ID: ${firstItemIds})`);
             // Extract play URL from detail
             try {
-                const detailData = await globalThis.getEngine(source_name, { ac: "detail", ids: firstItemIds });
+                const detailIdsArray = Array.isArray(firstItemIds) ? firstItemIds : [String(firstItemIds)];
+                const detailData = await globalThis.getEngine(source_name, { ac: "detail", ids: detailIdsArray });
                 if (detailData && Array.isArray(detailData.list) && detailData.list.length > 0) {
                     const item = detailData.list[0];
                     if (item.vod_play_url) {
