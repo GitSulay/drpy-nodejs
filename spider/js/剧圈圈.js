@@ -65,6 +65,9 @@ var rule = {
                 return Object.keys(dict).map(k => k + '=' + dict[k]);
             }
             function stdB64Decode(str) {
+                if (typeof base64Decode === 'function') {
+                    try { return base64Decode(str); } catch (e) {}
+                }
                 let chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
                 let out = '';
                 let i = 0;
@@ -123,6 +126,7 @@ var rule = {
                 return res;
             }
             function decodeApiUrl(enc) {
+                enc = String(enc || '').replace(/^error:\/\/apiRes_/, '');
                 let decoded2 = customStrDecode(enc);
                 let parts = decoded2.split('/');
                 if (parts.length < 3) return '';
@@ -131,16 +135,24 @@ var rule = {
                 let payload = b64DecodeUtf8(parts.slice(2).join('/'));
                 return deString(arr1, arr2, payload);
             }
-
-            if (/^https?:\/\/.*\.(m3u8|mp4|flv|m4s)(\?.*)?$/i.test(input)) {
+            function wrapResult(url, referer) {
                 return {
                     parse: 0,
-                    url: input,
+                    url: url,
                     header: {
                         'User-Agent': ua,
-                        'Referer': rule.host + '/'
+                        'Referer': referer || rule.host + '/'
                     }
                 };
+            }
+
+            if (/^error:\/\/apiRes_/i.test(input)) {
+                let u = decodeApiUrl(input);
+                if (/^https?:\/\//i.test(u)) return wrapResult(u, rule.host + '/jx/player.php');
+            }
+
+            if (/^https?:\/\/.*\.(m3u8|mp4|flv|m4s)(\?.*)?$/i.test(input)) {
+                return wrapResult(input, rule.host + '/');
             }
 
             let htmlRes = await request(input, { withHeaders: true, headers: { 'User-Agent': ua, 'Referer': rule.host + '/' } });
@@ -158,14 +170,7 @@ var rule = {
             }
 
             if (/^https?:\/\/.*\.(m3u8|mp4|flv|m4s)(\?.*)?$/i.test(vid)) {
-                return {
-                    parse: 0,
-                    url: vid,
-                    header: {
-                        'User-Agent': ua,
-                        'Referer': input
-                    }
-                };
+                return wrapResult(vid, input);
             }
 
             let playerUrl = rule.host + '/jx/player.php?vid=' + encodeURIComponent(vid);
@@ -198,18 +203,16 @@ var rule = {
             }
 
             let finalUrl = decodeApiUrl(json.data.url);
-            if (!/^https?:\/\//i.test(finalUrl)) {
-                return { parse: 1, url: input };
+            if (/^https?:\/\//i.test(finalUrl)) {
+                return wrapResult(finalUrl, playerUrl);
             }
 
-            let header = {
-                'User-Agent': ua,
-                'Referer': playerUrl
-            };
-            if (/m3u8|mp4|flv|m4s/i.test(finalUrl)) {
-                return { parse: 0, url: finalUrl, header: header };
+            if (/^error:\/\/apiRes_/i.test(json.data.url)) {
+                let u2 = decodeApiUrl(json.data.url);
+                if (/^https?:\/\//i.test(u2)) return wrapResult(u2, playerUrl);
             }
-            return { parse: 0, url: finalUrl, header: header };
+
+            return { parse: 1, url: input };
         } catch (e) {
             return { parse: 1, url: input };
         }
