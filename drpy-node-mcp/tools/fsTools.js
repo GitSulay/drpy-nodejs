@@ -1,6 +1,9 @@
 import fs from "fs-extra";
+import vm from "vm";
 import { resolvePath, isSafePath } from "../utils/pathHelper.js";
 import { decodeDsSource } from "../utils/dsHelper.js";
+
+const MAX_AFFECTED_LINES = 200;
 
 export const list_directory = async (args) => {
     const dirPath = args?.path || ".";
@@ -124,6 +127,32 @@ export const delete_file = async (args) => {
     };
 };
 
+function validateJsSyntax(code, filePath) {
+    try {
+        let checkCode = code;
+        if (filePath.endsWith('.js')) {
+            checkCode = decodeDsSource.sync ? decodeDsSource.sync(code) : code;
+        }
+        new vm.Script(checkCode);
+        return null;
+    } catch (e) {
+        return e.message;
+    }
+}
+
+async function validateJsSyntaxAsync(code, filePath) {
+    try {
+        let checkCode = code;
+        if (filePath.endsWith('.js')) {
+            checkCode = await decodeDsSource(code);
+        }
+        new vm.Script(checkCode);
+        return null;
+    } catch (e) {
+        return e.message;
+    }
+}
+
 export const edit_file = async (args) => {
     const filePath = args?.path;
     let operation = args?.operation;
@@ -132,7 +161,6 @@ export const edit_file = async (args) => {
         throw new Error("Invalid path");
     }
 
-    // Backward compatibility: if old batch format (edits array) is used, extract first edit
     if (!operation && Array.isArray(args?.edits) && args.edits.length > 0) {
         const firstEdit = args.edits[0];
         operation = firstEdit.operation;
@@ -162,6 +190,16 @@ export const edit_file = async (args) => {
         if (idx === -1) {
             throw new Error(`Text not found: "${search.substring(0, 100)}${search.length > 100 ? '...' : ''}"`);
         }
+        const secondIdx = content.indexOf(search, idx + 1);
+        if (secondIdx !== -1) {
+            const lineNum = content.substring(0, idx).split("\n").length;
+            const lineNum2 = content.substring(0, secondIdx).split("\n").length;
+            throw new Error(
+                `Search text has ${2} matches (at line ${lineNum} and line ${lineNum2}). ` +
+                `Refusing to replace — use more specific/longer search text to uniquely identify the target. ` +
+                `You can use find_in_file to locate the exact text.`
+            );
+        }
         content = content.substring(0, idx) + (replacement || "") + content.substring(idx + search.length);
         summary = `Replaced text match at position ${idx} (${search.length} chars → ${(replacement || "").length} chars)`;
     } else if (operation === "replace_lines") {
@@ -176,6 +214,13 @@ export const edit_file = async (args) => {
         const end = Math.min(end_line || start_line, lines.length);
         if (end < start_line) {
             throw new Error(`end_line ${end} < start_line ${start_line}`);
+        }
+        const affectedCount = end - start_line + 1;
+        if (affectedCount > MAX_AFFECTED_LINES) {
+            throw new Error(
+                `replace_lines would affect ${affectedCount} lines (max ${MAX_AFFECTED_LINES}). ` +
+                `For large-scale changes, use replace_text with specific search text, or use write_file to rewrite the entire file.`
+            );
         }
         const newLines = (newContent || "").split("\n");
         lines.splice(start_line - 1, end - start_line + 1, ...newLines);
@@ -192,6 +237,12 @@ export const edit_file = async (args) => {
         }
         const end = Math.min(end_line || start_line, lines.length);
         const count = end - start_line + 1;
+        if (count > MAX_AFFECTED_LINES) {
+            throw new Error(
+                `delete_lines would delete ${count} lines (max ${MAX_AFFECTED_LINES}). ` +
+                `For large-scale deletions, use write_file to rewrite the entire file.`
+            );
+        }
         lines.splice(start_line - 1, count);
         content = lines.join("\n");
         summary = `Deleted lines ${start_line}-${end} (${count} line(s))`;
@@ -205,11 +256,40 @@ export const edit_file = async (args) => {
             throw new Error(`start_line ${start_line} out of range (0-${lines.length})`);
         }
         const newLines = (newContent || "").split("\n");
+        if (newLines.length > MAX_AFFECTED_LINES) {
+            throw new Error(
+                `insert_lines would insert ${newLines.length} lines (max ${MAX_AFFECTED_LINES}). ` +
+                `For large-scale insertions, use write_file to rewrite the entire file.`
+            );
+        }
         lines.splice(start_line, 0, ...newLines);
         const insertPos = start_line === 0 ? "at beginning" : `after line ${start_line}`;
         summary = `Inserted ${newLines.length} line(s) ${insertPos}`;
     } else {
         throw new Error(`Unknown operation: ${operation}`);
+    }
+
+    const isJsFile = filePath.endsWith('.js');
+    if (isJsFile) {
+        const syntaxError = await validateJsSyntaxAsync(content, filePath);
+        if (syntaxError) {
+            return {
+                isError: true,
+                content: [
+                    {
+                        type: "text",
+                        text: JSON.stringify({
+                            error: "JS_SYNTAX_CHECK_FAILED",
+                            message: `Edit would break JS syntax! File NOT modified. Original content preserved.`,
+                            syntaxError: syntaxError,
+                            file: filePath,
+                            operation: summary,
+                            suggestion: "Please review your edit. The resulting code has syntax errors. Try using replace_text with more specific search text, or use find_in_file to locate the exact code to modify.",
+                        }, null, 2),
+                    },
+                ],
+            };
+        }
     }
 
     await fs.writeFile(fullPath, content, "utf-8");
@@ -236,16 +316,22 @@ export const edit_file = async (args) => {
         ? diffLines.slice(0, 50).concat([{ line: "...", type: "truncated", content: `${diffLines.length - 50} more changes` }])
         : diffLines;
 
+    const result = {
+        file: filePath,
+        operation: summary,
+        changes: diffLines.length,
+        diff: diffSummary,
+    };
+
+    if (isJsFile) {
+        result.syntaxCheck = "PASSED";
+    }
+
     return {
         content: [
             {
                 type: "text",
-                text: JSON.stringify({
-                    file: filePath,
-                    operation: summary,
-                    changes: diffLines.length,
-                    diff: diffSummary,
-                }, null, 2),
+                text: JSON.stringify(result, null, 2),
             },
         ],
     };

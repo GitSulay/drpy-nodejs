@@ -104,7 +104,7 @@ export const tools = [
   },
   {
     name: "edit_file",
-    description: "修改已有文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。修改已有源文件时优先使用此工具而非 write_file。返回变更的 diff 信息。",
+    description: "修改已有文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。修改已有源文件时优先使用此工具而非 write_file。返回变更的 diff 信息。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。",
     inputSchema: {
       type: "object",
       properties: {
