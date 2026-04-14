@@ -10,6 +10,8 @@ import cors from "@fastify/cors";
 import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
+  ListPromptsRequestSchema,
+  GetPromptRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { zodToJsonSchema } from "zod-to-json-schema";
@@ -24,12 +26,13 @@ import * as spiderTestTools from "./tools/spiderTestTools.js";
 
 const serverInfo = {
   name: "drpy-node-mcp",
-  version: "1.0.1",
+  version: "1.0.2",
 };
 
 const serverCapabilities = {
   capabilities: {
     tools: {},
+    prompts: {},
   },
 };
 
@@ -464,6 +467,154 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           content: [{ type: "text", text: `Error executing ${name}: ${error.message}` }]
       };
   }
+});
+
+const prompts = [
+  {
+    name: "create_spider_source",
+    description: "分析目标网站并生成 drpy DS 爬虫源文件。适用于新建爬虫源的场景。",
+    arguments: [
+      { name: "url", description: "目标网站首页 URL（如 https://example.com）", required: true },
+      { name: "source_name", description: "源文件名称（如 '测试站'，不含 .js 后缀）", required: false },
+    ],
+  },
+  {
+    name: "debug_spider_source",
+    description: "调试并修复现有爬虫源文件的问题。适用于源文件报错或数据不正确的场景。",
+    arguments: [
+      { name: "source_name", description: "源文件名称（如 '测试站'，不含 .js 后缀）", required: true },
+      { name: "issue", description: "遇到的问题描述（如 '搜索无结果'、'播放链接提取失败'）", required: false },
+    ],
+  },
+  {
+    name: "evaluate_source",
+    description: "全流程评估爬虫源的有效性（首页→一级→二级→搜索→播放），输出评分报告。",
+    arguments: [
+      { name: "source_name", description: "源文件名称（如 '测试站'，不含 .js 后缀）", required: true },
+      { name: "keyword", description: "搜索测试关键词（默认 '斗罗大陆'）", required: false },
+    ],
+  },
+  {
+    name: "analyze_website",
+    description: "分析目标网站的结构、模板类型和筛选条件，为编写爬虫源提供参考信息。",
+    arguments: [
+      { name: "url", description: "目标网站分类页或首页 URL", required: true },
+    ],
+  },
+  {
+    name: "system_health_check",
+    description: "检查 drpy-node 系统运行状态，包括最近日志、配置信息和路由状态。",
+    arguments: [],
+  },
+  {
+    name: "extract_filter",
+    description: "从网站分类页提取筛选条件，自动生成 drpy 规则格式的 filter 配置。",
+    arguments: [
+      { name: "url", description: "包含筛选条件的分类页 URL", required: true },
+    ],
+  },
+  {
+    name: "debug_play_link",
+    description: "调试播放页的 iframe/直链提取逻辑，分析播放链接的获取方式。",
+    arguments: [
+      { name: "url", description: "播放页 URL（如 /play/1-1-1.html）", required: true },
+    ],
+  },
+];
+
+const promptHandlers = {
+  create_spider_source: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请帮我为以下网站创建 drpy DS 爬虫源：\n\n网站地址：${args.url}${args.source_name ? `\n源名称：${args.source_name}` : ''}\n\n请按以下步骤操作：\n1. 先用 analyze_website_structure 分析网站 HTML 结构\n2. 用 guess_spider_template 检测是否匹配内置模板\n3. 如果有分类筛选页，用 extract_website_filter 提取筛选配置\n4. 用 get_spider_template 获取标准模板\n5. 根据分析结果编写源文件并保存到 spider/js/ 目录\n6. 用 validate_spider 验证源文件结构\n7. 用 evaluate_spider_source 全流程测试`,
+        },
+      },
+    ],
+  }),
+  debug_spider_source: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请帮我调试爬虫源「${args.source_name}」的问题。${args.issue ? `\n问题描述：${args.issue}` : ''}\n\n请按以下步骤排查：\n1. 先读取源文件查看当前代码\n2. 检查 read_logs 看是否有相关错误日志\n3. 用 test_spider_interface 逐个测试各接口（home → category → detail → search → play）\n4. 定位问题并修复\n5. 修复后用 validate_spider 验证语法\n6. 再次测试确认修复成功`,
+        },
+      },
+    ],
+  }),
+  evaluate_source: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请全流程评估爬虫源「${args.source_name}」的有效性。${args.keyword ? `\n搜索关键词：${args.keyword}` : ''}\n\n请使用 evaluate_spider_source 工具进行自动化评估，然后根据评分报告：\n- 如果有失败的接口，分析原因并提供修复建议\n- 如果全部通过，总结源的质量情况`,
+        },
+      },
+    ],
+  }),
+  analyze_website: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请分析以下网站的结构，为编写爬虫源提供参考：\n\n网站地址：${args.url}\n\n请依次执行：\n1. 用 analyze_website_structure 获取精简 DOM 结构\n2. 用 guess_spider_template 检测是否匹配内置模板\n3. 用 extract_website_filter 尝试提取筛选配置\n4. 综合分析结果，给出网站结构总结和建议的编写方案`,
+        },
+      },
+    ],
+  }),
+  system_health_check: () => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请检查 drpy-node 系统的运行状态：\n\n1. 用 read_logs 查看最近的应用日志，关注错误和警告\n2. 用 get_routes_info 检查路由注册情况\n3. 用 manage_config 查看当前配置\n4. 如果发现异常，给出诊断建议`,
+        },
+      },
+    ],
+  }),
+  extract_filter: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请从以下网站分类页提取筛选条件：\n\n分类页 URL：${args.url}\n\n请用 extract_website_filter 工具提取筛选配置，然后：\n1. 展示提取到的筛选结构\n2. 如果需要，将其转换为可直接粘贴到 rule 对象中的格式`,
+        },
+      },
+    ],
+  }),
+  debug_play_link: (args) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `请帮我调试播放页的链接提取：\n\n播放页 URL：${args.url}\n\n请按以下步骤操作：\n1. 用 extract_iframe_src 提取播放页中的 iframe 地址\n2. 用 fetch_spider_url 测试 iframe 地址的连通性\n3. 分析播放链接的获取逻辑，给出 lazy 函数的编写建议`,
+        },
+      },
+    ],
+  }),
+};
+
+server.setRequestHandler(ListPromptsRequestSchema, async () => {
+  return { prompts };
+});
+
+server.setRequestHandler(GetPromptRequestSchema, async (request) => {
+  const { name, arguments: args } = request.params;
+  const handler = promptHandlers[name];
+
+  if (!handler) {
+    throw new Error(`Prompt not found: ${name}`);
+  }
+
+  return handler(args || {});
 });
 }
 
