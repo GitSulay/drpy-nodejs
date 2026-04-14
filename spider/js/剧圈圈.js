@@ -86,14 +86,6 @@ var rule = {
                 }
                 return out;
             }
-            function b64DecodeUtf8(str) {
-                let res = stdB64Decode(str);
-                try {
-                    return decodeURIComponent(escape(res));
-                } catch (e) {
-                    return res;
-                }
-            }
             function getMd5(str) {
                 if (typeof md5 === 'function') return md5(str);
                 return require('crypto').createHash('md5').update(str).digest('hex');
@@ -118,7 +110,8 @@ var rule = {
                 for (let i = 0; i < chars.length; i++) {
                     let ch = chars[i];
                     if (/^[a-zA-Z]+$/.test(ch) && indexOfVal(arr2, ch)) {
-                        res += arr1[arr2.indexOf(ch)];
+                        let idx = arr1.indexOf(ch);
+                        res += idx > -1 ? arr2[idx] : ch;
                     } else {
                         res += ch;
                     }
@@ -130,9 +123,9 @@ var rule = {
                 let decoded2 = customStrDecode(enc);
                 let parts = decoded2.split('/');
                 if (parts.length < 3) return '';
-                let arr1 = JSON.parse(b64DecodeUtf8(parts[1]));
-                let arr2 = JSON.parse(b64DecodeUtf8(parts[0]));
-                let payload = b64DecodeUtf8(parts.slice(2).join('/'));
+                let arr1 = JSON.parse(stdB64Decode(parts[1]));
+                let arr2 = JSON.parse(stdB64Decode(parts[0]));
+                let payload = stdB64Decode(parts.slice(2).join('/'));
                 return deString(arr1, arr2, payload);
             }
             function wrapResult(url, referer) {
@@ -144,11 +137,6 @@ var rule = {
                         'Referer': referer || rule.host + '/'
                     }
                 };
-            }
-
-            if (/^error:\/\/apiRes_/i.test(input)) {
-                let u = decodeApiUrl(input);
-                if (/^https?:\/\//i.test(u)) return wrapResult(u, rule.host + '/jx/player.php');
             }
 
             if (/^https?:\/\/.*\.(m3u8|mp4|flv|m4s)(\?.*)?$/i.test(input)) {
@@ -205,11 +193,6 @@ var rule = {
             let finalUrl = decodeApiUrl(json.data.url);
             if (/^https?:\/\//i.test(finalUrl)) {
                 return wrapResult(finalUrl, playerUrl);
-            }
-
-            if (/^error:\/\/apiRes_/i.test(json.data.url)) {
-                let u2 = decodeApiUrl(json.data.url);
-                if (/^https?:\/\//i.test(u2)) return wrapResult(u2, playerUrl);
             }
 
             return { parse: 1, url: input };

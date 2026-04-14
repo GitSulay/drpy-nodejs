@@ -135,7 +135,7 @@ export const promptHandlers = {
             `**第 5 步：编写并保存源文件**`,
             `用 get_spider_template 获取标准代码模板`,
             `根据前面分析结果编写完整 rule 对象`,
-            `用 write_file 保存到 spider/js/ 目录`,
+            `用 write_file（新建文件）或 edit_file（修改已有文件）保存到 spider/js/ 目录`,
             ``,
             `**第 6 步：验证和测试**`,
             `用 check_syntax 检查 JS 语法`,

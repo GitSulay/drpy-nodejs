@@ -14,7 +14,7 @@
     - 动态内容使用 `async` 解析或 `lazy` 加载。
     - 小说类型，`lazy` 返回 `novel://` + JSON。
 3. **验证**:
-    - 通过 `write_file` 保存到 `spider/js/[Name].js`。
+    - 通过 `write_file`（新建文件）或 `edit_file`（修改已有文件）保存到 `spider/js/[Name].js`。
     - 检查语法 (`check_syntax`) 和结构 (`validate_spider`)。
     - 使用真实内容测试规则 (`debug_spider_rule`)。
 ```
@@ -262,6 +262,7 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `read_file` | 读取文件内容 & **自动解密** DS 源。 |
 | `write_file` | 写入/创建源文件。 |
 | `delete_file` | 删除文件或目录。 |
+| `edit_file` | 行级文件编辑：替换/删除/插入行、文本替换、批量操作、dry_run 预览模式。 |
 | `list_sources` | 列出所有爬虫源文件（spider/js 和 spider/catvod）。 |
 | `get_routes_info` | 获取已注册的路由和控制器信息。 |
 | `get_drpy_api_list` | 获取完整的 drpy-node API 列表（含参数和示例）。 |

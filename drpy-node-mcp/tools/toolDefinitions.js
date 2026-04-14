@@ -13,6 +13,7 @@ export const toolHandlers = {
     read_file: fsTools.read_file,
     write_file: fsTools.write_file,
     delete_file: fsTools.delete_file,
+    edit_file: fsTools.edit_file,
 
     list_sources: spiderTools.list_sources,
     get_routes_info: spiderTools.get_routes_info,
@@ -98,6 +99,59 @@ export const tools = [
         },
       },
       required: ["path"],
+    },
+  },
+  {
+    name: "edit_file",
+    description: "对文件进行行级编辑操作，支持替换、删除、插入行以及文本替换。可批量执行多个编辑操作，支持 dry_run 预览模式。每次操作后返回变更的 diff 信息。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: {
+          type: "string",
+          description: "相对于项目根目录的文件路径。",
+        },
+        edits: {
+          type: "array",
+          description: "编辑操作数组，按顺序依次执行。每次编辑会影响后续操作的行号。",
+          items: {
+            type: "object",
+            properties: {
+              operation: {
+                type: "string",
+                enum: ["replace_lines", "delete_lines", "insert_lines", "replace_text"],
+                description: "操作类型：replace_lines=替换指定行范围，delete_lines=删除指定行范围，insert_lines=在指定行后插入内容，replace_text=在指定行范围内替换文本。",
+              },
+              start_line: {
+                type: "number",
+                description: "起始行号（从1开始）。insert_lines 时 0=文件开头插入，N=第N行后插入。其他操作时为要操作的起始行。",
+              },
+              end_line: {
+                type: "number",
+                description: "结束行号（含）。省略时默认等于 start_line，即只操作一行。replace_text 时限定搜索范围。",
+              },
+              content: {
+                type: "string",
+                description: "要插入或替换为的新内容（支持多行，用 \\n 分隔）。replace_lines 和 insert_lines 操作时使用。",
+              },
+              search: {
+                type: "string",
+                description: "要查找的文本（仅 replace_text 操作时必填）。",
+              },
+              replacement: {
+                type: "string",
+                description: "替换后的文本（仅 replace_text 操作时使用，默认为空字符串即删除匹配文本）。",
+              },
+            },
+            required: ["operation"],
+          },
+        },
+        dry_run: {
+          type: "boolean",
+          description: "是否为预览模式。为 true 时只返回 diff 但不实际写入文件，用于验证编辑效果。默认 false。",
+        },
+      },
+      required: ["path", "edits"],
     },
   },
   {
