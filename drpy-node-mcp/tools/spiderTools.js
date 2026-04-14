@@ -1,4 +1,4 @@
-﻿import * as cheerio from "cheerio";
+import * as cheerio from "cheerio";
 import fs from "fs-extra";
 import { resolvePath, isSafePath, PROJECT_ROOT } from "../utils/pathHelper.js";
 import { decodeDsSource } from "../utils/dsHelper.js";
@@ -168,13 +168,14 @@ export const extract_website_filter = async (args) => {
     const url = args?.url;
     const urls = args?.urls;
     const isGzip = args?.gzip === true;
+    const options = args?.options || {};
     const targets = urls && urls.length > 0 ? urls : url;
     
     if (!targets) return { isError: true, content: [{ type: "text", text: "Missing url or urls parameter" }] };
     
     try {
         const { extractFilter } = await import('./extractFilter.js');
-        const filter = await extractFilter(targets, isGzip);
+        const filter = await extractFilter(targets, isGzip, options);
         if (!filter) {
             return { isError: true, content: [{ type: "text", text: "提取筛选失败，未找到明显的 filter 结构或网络请求报错。" }] };
         }
@@ -217,59 +218,6 @@ export const fetch_spider_url = async (args) => {
         return {
             isError: true,
             content: [{ type: "text", text: `Fetch Error: ${e.message}\nResponse: ${e.response ? JSON.stringify(e.response.data) : 'No response'}` }]
-        };
-    }
-};
-
-export const extract_cms_filter = async (args) => {
-    if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
-    const { url, options } = args;
-    try {
-        const config = options || {};
-        if (!config.method) config.method = 'GET';
-        config.headers = config.headers || {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-        };
-        const res = await req(url, config);
-        const $ = cheerio.load(res.data);
-        
-        let filterObj = {};
-        
-        // 常见的筛选容器
-        const filterBlocks = $('.stui-screen__list, .myui-screen__list, .module-screen, .screen-list, dl.type');
-        if (filterBlocks.length === 0) {
-            return {
-                content: [{ type: "text", text: `URL: ${url}\n未找到常见的 CMS 筛选块特征（如 .stui-screen__list 等）。建议手动检查 DOM。` }]
-            };
-        }
-
-        let filterText = "";
-        filterBlocks.each((idx, el) => {
-            let filterName = $(el).find('span.text-muted, dt').text().trim() || `filter_${idx}`;
-            let options = [];
-            $(el).find('a').each((i, a) => {
-                options.push({
-                    name: $(a).text().trim(),
-                    url: $(a).attr('href')
-                });
-            });
-            filterText += `Filter [${filterName}]:\n`;
-            options.forEach(opt => {
-                filterText += `  - ${opt.name} : ${opt.url}\n`;
-            });
-            filterText += "\n";
-        });
-
-        return {
-            content: [{
-                type: "text",
-                text: `成功提取到筛选结构信息：\n${filterText}\n你可以根据 href 中的参数（如 id, year, area, order）构造 drpy 的 filter 对象。\n注意：如果所有分类的筛选条件完全一致，请使用 '*' 作为 filter 的 key，例如：\nfilter: { '*': [{ key: 'area', name: '地区', value: [...] }] }`
-            }]
-        };
-    } catch (e) {
-        return {
-            isError: true,
-            content: [{ type: "text", text: `Fetch Error: ${e.message}` }]
         };
     }
 };

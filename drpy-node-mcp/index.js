@@ -54,7 +54,6 @@ const toolHandlers = {
     validate_spider: spiderTools.validate_spider,
     extract_website_filter: spiderTools.extract_website_filter,
     check_syntax: spiderTools.check_syntax,
-    extract_cms_filter: spiderTools.extract_cms_filter,
     extract_iframe_src: spiderTools.extract_iframe_src,
     
     // API Tools
@@ -191,6 +190,13 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
                 gzip: {
                     type: "boolean",
                     description: "是否返回经过 gzip 压缩并转 base64 后的字符串，以减少长筛选字典带来的 Token 消耗。默认为 false。"
+                },
+                options: {
+                    type: "object",
+                    description: "请求选项（包含 headers）。同时支持解析常见 CMS（如 MacCMS/苹果CMS）风格的筛选结构。",
+                    properties: {
+                        headers: { type: "object" },
+                    }
                 }
             }
         },
@@ -218,27 +224,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
             url: {
               type: "string",
               description: "要抓取并分析的目标网址。",
-            },
-            options: {
-              type: "object",
-              description: "抓取 URL 时的请求选项（包含 headers）。",
-              properties: {
-                headers: { type: "object" },
-              }
-            }
-          },
-          required: ["url"],
-        },
-      },
-      {
-        name: "extract_cms_filter",
-        description: "专门用于解析常见 CMS（如 MacCMS/苹果CMS）的 filter（筛选）结构，如按年份、地区、类型等。辅助 AI 快速生成 drpy 格式的 filter 对象。",
-        inputSchema: {
-          type: "object",
-          properties: {
-            url: {
-              type: "string",
-              description: "要抓取并分析的包含筛选条件的列表页网址（如 /list/1.html）。",
             },
             options: {
               type: "object",

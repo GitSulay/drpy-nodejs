@@ -269,7 +269,6 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `extract_website_filter` | 自动提取分类页筛选配置。 |
 | `get_claw_ds_skill` | 获取 DS 源自动生成提示词/模板。支持 `lang` 参数（`en`/`zh`）。 |
 | `guess_spider_template` | 检测 URL 是否匹配内置模板（mx, mxpro, 首图等）。 |
-| `extract_cms_filter` | 提取 CMS（MacCMS/苹果CMS）风格筛选结构。 |
 | `extract_iframe_src` | 提取播放页 iframe src 地址。 |
 | `fetch_spider_url` | 测试连通性/请求头/响应内容。 |
 | `debug_spider_rule` | 测试 CSS/正则选择器（`pdfa`/`pdfh`/`pd` 模式）。 |

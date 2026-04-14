@@ -268,7 +268,6 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `extract_website_filter` | Auto-extract filter config from category pages. |
 | `get_claw_ds_skill` | Get DS source auto-generation prompt/template. Supports `lang` param (`en`/`zh`). |
 | `guess_spider_template` | Detect if URL matches a built-in template (mx, mxpro, 首图, etc.). |
-| `extract_cms_filter` | Extract CMS-style (MacCMS) filter structures. |
 | `extract_iframe_src` | Extract iframe src from play pages. |
 | `fetch_spider_url` | Test connectivity/headers/response content. |
 | `debug_spider_rule` | Test CSS/Regex selectors with `pdfa`/`pdfh`/`pd` modes. |
