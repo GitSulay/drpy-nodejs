@@ -18,7 +18,7 @@ import { tools, toolHandlers } from "./tools/toolDefinitions.js";
 
 const serverInfo = {
   name: "drpy-node-mcp",
-  version: "1.0.2",
+  version: "1.0.3",
 };
 
 const serverCapabilities = {

@@ -9,15 +9,26 @@ import vm from "vm";
 
 const execPromise = util.promisify(exec);
 
-// Import project utils
 let jsoup, req;
 try {
     const htmlParser = await import("file://" + path.join(PROJECT_ROOT, "libs_drpy/htmlParser.js"));
     jsoup = htmlParser.jsoup;
-    const reqModule = await import("file://" + path.join(PROJECT_ROOT, "utils/req.js"));
-    req = reqModule.default;
+    await import("file://" + path.join(PROJECT_ROOT, "libs_drpy/drpyInject.js"));
+    req = globalThis.req;
+    if (typeof req !== 'function') {
+        throw new Error("globalThis.req is not a function after drpyInject.js import");
+    }
+    const dsReqLib = Number(process.env.DS_REQ_LIB) || 0;
+    console.log(`[spiderTools] Using drpyInject request (DS_REQ_LIB=${dsReqLib}, 0=fetch 1=axios)`);
 } catch (e) {
-    console.error("Warning: Failed to import project utils in spiderTools:", e.message);
+    console.error("Warning: Failed to import drpyInject request:", e.message);
+    try {
+        const reqModule = await import("file://" + path.join(PROJECT_ROOT, "utils/req.js"));
+        req = reqModule.default;
+        console.log("[spiderTools] Fallback to utils/req.js");
+    } catch (e2) {
+        console.error("Warning: Fallback req.js also failed:", e2.message);
+    }
 }
 
 export const list_sources = async () => {
@@ -49,22 +60,20 @@ export const analyze_website_structure = async (args) => {
     if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
     const { url, options } = args;
     try {
-        const config = options || {};
-        if (!config.method) config.method = 'GET';
-        config.headers = config.headers || {
+        const opt = options || {};
+        if (!opt.method) opt.method = 'GET';
+        opt.headers = opt.headers || {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36'
         };
-        const res = await req(url, config);
+        const res = await req(url, opt);
+        const html = typeof res === 'object' && res.content ? res.content : res;
         
-        const $ = cheerio.load(res.data);
+        const $ = cheerio.load(html);
         
-        // Remove junk to reduce context size
         $('script, style, link, meta, noscript, iframe, svg, path, nav, footer').remove();
         
-        // Simplify the DOM by extracting main structural elements
-        // For LLMs, a summary of common list items or a simplified HTML is best
         let simplifiedHtml = $('body').html() || '';
-        simplifiedHtml = simplifiedHtml.replace(/\n\s*\n/g, '\n').substring(0, 15000); // Limit to 15k chars
+        simplifiedHtml = simplifiedHtml.replace(/\n\s*\n/g, '\n').substring(0, 15000);
         
         return {
             content: [{
@@ -129,8 +138,9 @@ export const guess_spider_template = async (args) => {
             throw new Error("req utility is not available. Please ensure drpy-node utils are configured correctly.");
         }
 
+        if (!options.method) options.method = 'GET';
         const res = await req(url, options);
-        const html = typeof res === 'object' && res.data ? res.data : res;
+        const html = typeof res === 'object' && res.content ? res.content : res;
         const $ = cheerio.load(html);
 
         let matchedTemplate = '未匹配到任何内置模板';
@@ -197,15 +207,15 @@ export const fetch_spider_url = async (args) => {
     if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
     const { url, options } = args;
     try {
-        const config = options || {};
-        if (!config.method) config.method = 'GET';
-        const res = await req(url, config);
+        const opt = options || {};
+        if (!opt.method) opt.method = 'GET';
+        const res = await req(url, opt);
         
         const result = {
-            status: res.status,
-            statusText: res.statusText,
-            headers: res.headers,
-            data: res.data
+            status: res.code || res.status,
+            statusText: res.statusText || '',
+            headers: res.headers || {},
+            data: res.content !== undefined ? res.content : res.data
         };
         
         return {
@@ -226,13 +236,14 @@ export const extract_iframe_src = async (args) => {
     if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded" }] };
     const { url, options } = args;
     try {
-        const config = options || {};
-        if (!config.method) config.method = 'GET';
-        config.headers = config.headers || {
+        const opt = options || {};
+        if (!opt.method) opt.method = 'GET';
+        opt.headers = opt.headers || {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
         };
-        const res = await req(url, config);
-        const $ = cheerio.load(res.data);
+        const res = await req(url, opt);
+        const html = typeof res === 'object' && res.content ? res.content : res;
+        const $ = cheerio.load(html);
         
         const iframes = $('iframe');
         if (iframes.length === 0) {
@@ -267,8 +278,10 @@ export const debug_spider_rule = async (args) => {
     if (url && !content) {
         if (!req) return { isError: true, content: [{ type: "text", text: "req module not loaded for url fetch" }] };
         try {
-            const res = await req(url, options || {});
-            content = typeof res.data === 'string' ? res.data : JSON.stringify(res.data);
+            const opt = options || {};
+            if (!opt.method) opt.method = 'GET';
+            const res = await req(url, opt);
+            content = typeof res === 'object' && res.content !== undefined ? res.content : (res.data || String(res));
             if (!finalUrl) finalUrl = url;
         } catch (e) {
             return {
