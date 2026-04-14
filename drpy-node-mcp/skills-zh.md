@@ -262,7 +262,8 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `read_file` | 读取文件内容 & **自动解密** DS 源。 |
 | `write_file` | 写入/创建源文件。 |
 | `delete_file` | 删除文件或目录。 |
-| `edit_file` | 行级文件编辑：替换/删除/插入行、文本替换、批量操作、dry_run 预览模式。 |
+| `edit_file` | 修改已有文件（优先用于小改动）。推荐 `replace_text` 模式：按文本搜索并替换，无需行号。也支持 `replace_lines`/`delete_lines`/`insert_lines` 行号操作。每次调用执行一个操作。 |
+| `find_in_file` | 在文件中搜索文本或正则，返回匹配行号和上下文。配合 `edit_file` 的行号操作实现精确行级编辑。 |
 | `list_sources` | 列出所有爬虫源文件（spider/js 和 spider/catvod）。 |
 | `get_routes_info` | 获取已注册的路由和控制器信息。 |
 | `get_drpy_api_list` | 获取完整的 drpy-node API 列表（含参数和示例）。 |

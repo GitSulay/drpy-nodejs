@@ -14,6 +14,7 @@ export const toolHandlers = {
     write_file: fsTools.write_file,
     delete_file: fsTools.delete_file,
     edit_file: fsTools.edit_file,
+    find_in_file: fsTools.find_in_file,
 
     list_sources: spiderTools.list_sources,
     get_routes_info: spiderTools.get_routes_info,
@@ -103,7 +104,7 @@ export const tools = [
   },
   {
     name: "edit_file",
-    description: "对文件进行行级编辑操作，支持替换、删除、插入行以及文本替换。可批量执行多个编辑操作，支持 dry_run 预览模式。每次操作后返回变更的 diff 信息。",
+    description: "修改已有文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。修改已有源文件时优先使用此工具而非 write_file。返回变更的 diff 信息。",
     inputSchema: {
       type: "object",
       properties: {
@@ -111,47 +112,63 @@ export const tools = [
           type: "string",
           description: "相对于项目根目录的文件路径。",
         },
-        edits: {
-          type: "array",
-          description: "编辑操作数组，按顺序依次执行。每次编辑会影响后续操作的行号。",
-          items: {
-            type: "object",
-            properties: {
-              operation: {
-                type: "string",
-                enum: ["replace_lines", "delete_lines", "insert_lines", "replace_text"],
-                description: "操作类型：replace_lines=替换指定行范围，delete_lines=删除指定行范围，insert_lines=在指定行后插入内容，replace_text=在指定行范围内替换文本。",
-              },
-              start_line: {
-                type: "number",
-                description: "起始行号（从1开始）。insert_lines 时 0=文件开头插入，N=第N行后插入。其他操作时为要操作的起始行。",
-              },
-              end_line: {
-                type: "number",
-                description: "结束行号（含）。省略时默认等于 start_line，即只操作一行。replace_text 时限定搜索范围。",
-              },
-              content: {
-                type: "string",
-                description: "要插入或替换为的新内容（支持多行，用 \\n 分隔）。replace_lines 和 insert_lines 操作时使用。",
-              },
-              search: {
-                type: "string",
-                description: "要查找的文本（仅 replace_text 操作时必填）。",
-              },
-              replacement: {
-                type: "string",
-                description: "替换后的文本（仅 replace_text 操作时使用，默认为空字符串即删除匹配文本）。",
-              },
-            },
-            required: ["operation"],
-          },
+        operation: {
+          type: "string",
+          enum: ["replace_text", "replace_lines", "delete_lines", "insert_lines"],
+          description: "编辑操作类型。推荐优先使用 replace_text（按文本搜索替换，无需行号）。replace_lines=替换指定行范围，delete_lines=删除指定行范围，insert_lines=在指定行后插入内容。",
         },
-        dry_run: {
-          type: "boolean",
-          description: "是否为预览模式。为 true 时只返回 diff 但不实际写入文件，用于验证编辑效果。默认 false。",
+        search: {
+          type: "string",
+          description: "【replace_text 专用】要搜索的文本内容（精确匹配，支持多行）。找到文件中第一个匹配项进行替换。这是最推荐的方式，因为不需要计算行号。",
+        },
+        replacement: {
+          type: "string",
+          description: "【replace_text 专用】替换后的新文本。留空或不传则表示删除匹配的文本。",
+        },
+        start_line: {
+          type: "number",
+          description: "【行号操作专用】起始行号（从 1 开始）。insert_lines 时 0=文件开头插入，N=第 N 行后插入。",
+        },
+        end_line: {
+          type: "number",
+          description: "【行号操作专用】结束行号（含）。省略时默认等于 start_line，即只操作一行。",
+        },
+        content: {
+          type: "string",
+          description: "【行号操作专用】要插入或替换为的新内容（支持多行，用 \\n 分隔）。",
         },
       },
-      required: ["path", "edits"],
+      required: ["path", "operation"],
+    },
+  },
+  {
+    name: "find_in_file",
+    description: "在文件中搜索指定文本或正则表达式，返回匹配行的行号、内容及上下文。用于定位要编辑的代码位置，获取精确行号后配合 edit_file 的行号操作（replace_lines/delete_lines）进行精确编辑。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: {
+          type: "string",
+          description: "相对于项目根目录的文件路径。",
+        },
+        keyword: {
+          type: "string",
+          description: "要搜索的文本或正则表达式。",
+        },
+        regex: {
+          type: "boolean",
+          description: "是否将 keyword 作为正则表达式搜索。默认 false（纯文本搜索）。",
+        },
+        context: {
+          type: "number",
+          description: "匹配行前后显示的上下文行数。默认 2。",
+        },
+        max_matches: {
+          type: "number",
+          description: "最多返回的匹配数。默认 20。",
+        },
+      },
+      required: ["path", "keyword"],
     },
   },
   {

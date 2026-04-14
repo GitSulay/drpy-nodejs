@@ -14,7 +14,7 @@ Steps:
     - For dynamic content, use `async` parsing or `lazy` loading.
     - For novels, `lazy` returns `novel://` + JSON.
 3. **Validate**:
-    - Save via `write_file` (new file) or `edit_file` (modify existing) to `spider/js/[Name].js`.
+    - Save via `write_file` (new file) or `edit_file` (modify existing, prefer `replace_text` operation) to `spider/js/[Name].js`.
     - Check syntax (`check_syntax`) and structure (`validate_spider`).
     - Test rules (`debug_spider_rule`) against real content.
 ```
@@ -261,7 +261,8 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `read_file` | Read file content & **Auto-Decrypt** DS sources. |
 | `write_file` | Write/create source files. |
 | `delete_file` | Delete files or directories. |
-| `edit_file` | Line-level file editing: replace/delete/insert lines, text replacement, batch operations, dry_run preview. |
+| `edit_file` | Modify existing files (preferred for small changes). Recommended: `replace_text` mode — search and replace by text content, no line numbers needed. Also supports `replace_lines`/`delete_lines`/`insert_lines` line-based operations. One operation per call. |
+| `find_in_file` | Search text or regex in a file, returns matching line numbers with context. Use with `edit_file` line operations for precise line-level editing. |
 | `list_sources` | List all spider source files (spider/js & spider/catvod). |
 | `get_routes_info` | Show registered routes and controllers. |
 | `get_drpy_api_list` | Get full drpy-node API list with params and examples. |
