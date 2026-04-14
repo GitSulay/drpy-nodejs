@@ -8201,7 +8201,10 @@ var require_node_rsa = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 				function f(t) {
 					var e = a, r = t || {};
 					n.ok(e), n.equal(typeof e, "object"), n.ok(r), n.equal(typeof r, "object"), Object.getOwnPropertyNames(e).forEach((function(t) {
-						if (!r[t]) Object.defineProperty(r, t, Object.getOwnPropertyDescriptor(e, t));
+						if (!r[t]) {
+							var n = Object.getOwnPropertyDescriptor(e, t);
+							Object.defineProperty(r, t, n);
+						}
 					})), t = r, this._buf = i.alloc(t.size || 1024), this._size = this._buf.length, this._offset = 0, this._options = t, this._seq = [];
 				}
 				Object.defineProperty(f.prototype, "buffer", { get: function() {
@@ -13960,14 +13963,14 @@ var require_node_rsa = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../libs_drpy/abba.js
-var import_pako_min = /* @__PURE__ */ __toESM(require_pako_min(), 1);
-var import_crypto_js$1 = /* @__PURE__ */ __toESM(require_crypto_js$1(), 1);
-var import_random_http_ua = /* @__PURE__ */ __toESM(require_random_http_ua(), 1);
-var import_jinja = /* @__PURE__ */ __toESM(require_jinja(), 1);
-var import_jsencrypt = /* @__PURE__ */ __toESM(require_jsencrypt(), 1);
-var import_json5 = /* @__PURE__ */ __toESM(require_json5(), 1);
-var import_gb18030 = /* @__PURE__ */ __toESM(require_gb18030(), 1);
 var import_node_rsa = /* @__PURE__ */ __toESM(require_node_rsa(), 1);
+var import_gb18030 = /* @__PURE__ */ __toESM(require_gb18030(), 1);
+var import_json5 = /* @__PURE__ */ __toESM(require_json5(), 1);
+var import_jsencrypt = /* @__PURE__ */ __toESM(require_jsencrypt(), 1);
+var import_jinja = /* @__PURE__ */ __toESM(require_jinja(), 1);
+var import_random_http_ua = /* @__PURE__ */ __toESM(require_random_http_ua(), 1);
+var import_crypto_js$1 = /* @__PURE__ */ __toESM(require_crypto_js$1(), 1);
+var import_pako_min = /* @__PURE__ */ __toESM(require_pako_min(), 1);
 const keystr = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 /**
 * Implementation of atob() according to the HTML and Infra specs, except that
@@ -41739,8 +41742,8 @@ var require_lib$3 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../node_modules/minipass/dist/esm/index.js
-var import_json_bigint = /* @__PURE__ */ __toESM(require_json_bigint(), 1);
 var import_lib = /* @__PURE__ */ __toESM(require_lib$3(), 1);
+var import_json_bigint = /* @__PURE__ */ __toESM(require_json_bigint(), 1);
 const proc = typeof process === "object" && process ? process : {
 	stdout: null,
 	stderr: null
@@ -71085,8 +71088,8 @@ var require_follow_redirects = /* @__PURE__ */ __commonJSMin(((exports, module) 
 }));
 //#endregion
 //#region ../node_modules/axios/lib/env/data.js
-var import_proxy_from_env = /* @__PURE__ */ __toESM(require_proxy_from_env(), 1);
 var import_follow_redirects = /* @__PURE__ */ __toESM(require_follow_redirects(), 1);
+var import_proxy_from_env = /* @__PURE__ */ __toESM(require_proxy_from_env(), 1);
 const VERSION$2 = "1.13.6";
 //#endregion
 //#region ../node_modules/axios/lib/helpers/parseProtocol.js
@@ -103953,10 +103956,10 @@ var require_fastify = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 }));
 //#endregion
 //#region ../node_modules/rotating-file-stream/dist/esm/index.js
-var import_dayjs_min = /* @__PURE__ */ __toESM(require_dayjs_min(), 1);
-var import_dist$1 = require_dist$4();
-var import_pino = /* @__PURE__ */ __toESM(require_pino(), 1);
 var import_fastify = /* @__PURE__ */ __toESM(require_fastify(), 1);
+var import_pino = /* @__PURE__ */ __toESM(require_pino(), 1);
+var import_dist$1 = require_dist$4();
+var import_dayjs_min = /* @__PURE__ */ __toESM(require_dayjs_min(), 1);
 async function exists(filename) {
 	return new Promise((resolve) => access(filename, constants.F_OK, (error) => resolve(!error)));
 }
@@ -373048,8 +373051,8 @@ var require_original_jsonpath = /* @__PURE__ */ __commonJSMin(((exports, module)
 }));
 //#endregion
 //#region shim/jsonpath-shim.js
-var import_tunnel = /* @__PURE__ */ __toESM(require_tunnel(), 1);
 var import_lib$1 = /* @__PURE__ */ __toESM(require_lib(), 1);
+var import_tunnel = /* @__PURE__ */ __toESM(require_tunnel(), 1);
 var import_original_jsonpath = /* @__PURE__ */ __toESM(require_original_jsonpath(), 1);
 const JP = import_original_jsonpath.JSONPath || import_original_jsonpath.default?.JSONPath || import_original_jsonpath.default;
 if (typeof globalThis !== "undefined") {
@@ -377861,7 +377864,7 @@ async function playParse(rule, flag, id, flags) {
 }
 async function playParseAfter(rule, obj, playUrl, flag) {
 	let common_play = {
-		parse: SPECIAL_URL.test(playUrl) || /^(push:)/.test(playUrl) ? 0 : 1,
+		parse: SPECIAL_URL.test(playUrl) || /^(push:)/.test(playUrl) || /\.(m3u8|mp4|m4a|mp3)/.test(playUrl) ? 0 : 1,
 		url: playUrl,
 		flag,
 		jx: tellIsJx$1(playUrl)
@@ -377872,7 +377875,7 @@ async function playParseAfter(rule, obj, playUrl, flag) {
 	if (!rule.play_parse || !rule.lazy) lazy_play = common_play;
 	else if (is_lazy_function || is_lazy_function_str) try {
 		lazy_play = typeof obj === "object" ? obj : {
-			parse: SPECIAL_URL.test(obj) || /^(push:)/.test(obj) ? 0 : 1,
+			parse: SPECIAL_URL.test(obj) || /^(push:)/.test(obj) || /\.(m3u8|mp4|m4a|mp3)/.test(obj) ? 0 : 1,
 			jx: tellIsJx$1(obj),
 			url: obj
 		};
@@ -378360,7 +378363,8 @@ async function commonSearchListParse(moduleObject, method, injectVars, args) {
 			let params = rurls.length > 1 ? rurls[1] : "";
 			log(`[commonSearchListParse] post=》rurl:${rurl},params:${params}`);
 			let _fetch_params = deepCopy$1(rule_fetch_params);
-			Object.assign(_fetch_params, { body: params });
+			let postData = { body: params };
+			Object.assign(_fetch_params, postData);
 			html = await post(rurl, _fetch_params);
 		} else if (req_method === "postjson") {
 			let rurls = MY_URL.split(";")[0].split("#");
@@ -378373,7 +378377,8 @@ async function commonSearchListParse(moduleObject, method, injectVars, args) {
 				params = "{}";
 			}
 			let _fetch_params = deepCopy$1(rule_fetch_params);
-			Object.assign(_fetch_params, { body: params });
+			let postData = { body: params };
+			Object.assign(_fetch_params, postData);
 			html = await post(rurl, _fetch_params);
 		} else html = await executeSandboxFunction("getHtml", [sandboxString(MY_URL)], moduleObject.context, "获取HTML异常", "");
 		if (html) {
@@ -378413,21 +378418,33 @@ async function commonLazyParse(moduleObject, method, injectVars, args) {
 	const tmpLazyFunction = async function(flag, id, flags) {
 		let { input } = this;
 		log("[tmpLazyFunction] input:", input);
-		let hconf = (await executeSandboxFunction("request", [sandboxString(input), {}], moduleObject.context, "[commonLazyParse] 获取播放页源码失败")).match(/r player_.*?=(.*?)</)[1];
-		let json = JSON5.parse(hconf);
-		let url = json.url;
-		if (json.encrypt == "1") url = unescape(url);
-		else if (json.encrypt == "2") url = unescape(base64Decode$2(url));
-		if (/\.(m3u8|mp4|m4a|mp3)/.test(url)) input = {
+		if (/\.(m3u8|mp4|m4a|mp3)/.test(input)) return {
 			parse: 0,
 			jx: 0,
-			url
+			url: input
 		};
-		else input = url && url.startsWith("http") && tellIsJx$1(url) ? {
-			parse: 0,
-			jx: 1,
-			url
-		} : input;
+		let hconf_match = (await executeSandboxFunction("request", [sandboxString(input), {}], moduleObject.context, "[commonLazyParse] 获取播放页源码失败")).match(/r player_.*?=(.*?)</);
+		if (hconf_match) {
+			let hconf = hconf_match[1];
+			let json = JSON5.parse(hconf);
+			let url = json.url;
+			if (json.encrypt == "1") url = unescape(url);
+			else if (json.encrypt == "2") url = unescape(base64Decode$2(url));
+			if (/\.(m3u8|mp4|m4a|mp3)/.test(url)) input = {
+				parse: 0,
+				jx: 0,
+				url
+			};
+			else input = url && url.startsWith("http") && tellIsJx$1(url) ? {
+				parse: 0,
+				jx: 1,
+				url
+			} : input;
+		} else input = {
+			parse: 1,
+			url: input,
+			jx: tellIsJx$1(input)
+		};
 		log("[tmpLazyFunction] result:", input);
 		return input;
 	};
@@ -386428,12 +386445,15 @@ async function invokeMethod(filePath, env, method, args = [], injectVars = {}) {
 	injectVars["method"] = method;
 	Object.assign(injectVars, env);
 	if (method === "lazy" && (moduleObject[method] && typeof moduleObject[method] === "function" || !moduleObject[method])) return await commonLazyParse(moduleObject, method, injectVars, args);
-	else if (method === "lazy" && typeof moduleObject[method] === "string" && !moduleObject[method].startsWith("js:")) return {
-		parse: 1,
-		url: injectVars.input,
-		header: moduleObject.headers && Object.keys(moduleObject.headers).length > 0 ? moduleObject.headers : void 0
-	};
-	else if (method === "class_parse" && !moduleObject[method]) {
+	else if (method === "lazy" && typeof moduleObject[method] === "string" && !moduleObject[method].startsWith("js:")) {
+		let is_direct = /\.(m3u8|mp4|m4a|mp3)/.test(injectVars.input);
+		return {
+			parse: is_direct ? 0 : 1,
+			jx: is_direct ? 0 : 1,
+			url: injectVars.input,
+			header: moduleObject.headers && Object.keys(moduleObject.headers).length > 0 ? moduleObject.headers : void 0
+		};
+	} else if (method === "class_parse" && !moduleObject[method]) {
 		const tmpClassFunction = async function() {};
 		return await invokeWithInjectVars(moduleObject, tmpClassFunction, injectVars, args);
 	} else if (method === "class_parse" && moduleObject[method] && typeof moduleObject[method] === "string") return await commonClassParse(moduleObject, method, injectVars, args);
@@ -387238,7 +387258,7 @@ const possibleRoots = [
 	path.resolve(__dirname$1, "../.."),
 	path.resolve(__dirname$1, "../../..")
 ];
-const rootDir = possibleRoots.find((d) => existsSync(path.join(d, "spider/js"))) || (isBundled ? path.resolve(__dirname$1, "../..") : path.resolve(__dirname$1, ".."));
+const rootDir = possibleRoots.find((d) => existsSync(path.join(d, "spider/js"))) || path.resolve(__dirname$1, "..");
 const envPathsToTry = [
 	path.join(process.cwd(), ".env"),
 	path.join(rootDir, ".env"),
@@ -387290,9 +387310,24 @@ function withTimeout(promise, timeoutMs = null, operation = "API操作", invokeM
 		if (timer.unref) timer.unref();
 	})]);
 }
+function buildOptions(customRootDir) {
+	const _rootDir = customRootDir || rootDir;
+	return {
+		rootDir: _rootDir,
+		jxDir: path.join(_rootDir, "jx"),
+		publicDir: path.join(_rootDir, "public"),
+		jsonDir: path.join(_rootDir, "json"),
+		jsDir: path.join(_rootDir, "spider/js"),
+		dr2Dir: path.join(_rootDir, "spider/js_dr2"),
+		phpDir: path.join(_rootDir, "spider/php"),
+		catDir: path.join(_rootDir, "spider/catvod"),
+		catLibDir: path.join(_rootDir, "spider/catLib")
+	};
+}
 async function getEngine(moduleName, query, inject_env) {
 	inject_env = inject_env || {};
-	let { apiEngine, moduleDir, _ext, modulePath } = getApiEngine(ENGINES, moduleName, query, options);
+	const effectiveOptions = inject_env.rootDir ? buildOptions(inject_env.rootDir) : options;
+	let { apiEngine, moduleDir, _ext, modulePath } = getApiEngine(ENGINES, moduleName, query, effectiveOptions);
 	if (!existsSync(modulePath)) {
 		const error_msg = `Module ${moduleName} not found`;
 		console.error(error_msg);
@@ -387408,7 +387443,7 @@ async function getEngine(moduleName, query, inject_env) {
 	if ("parse" in query) {
 		let t1 = (/* @__PURE__ */ new Date()).getTime();
 		const jxName = query.parse;
-		const backResp = await withTimeout(jx(path.join(options.jxDir, `${jxName}.js`), env, query), null, `解析接口[${jxName}]`);
+		const backResp = await withTimeout(jx(path.join(effectiveOptions.jxDir, `${jxName}.js`), env, query), null, `解析接口[${jxName}]`);
 		const statusCode = 200;
 		const mediaType = "application/json; charset=utf-8";
 		if (typeof backResp === "object") {

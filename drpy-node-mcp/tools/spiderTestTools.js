@@ -5,6 +5,10 @@ import { PROJECT_ROOT } from "../utils/pathHelper.js";
 let localDsCoreReady = false;
 let localDsCorePromise = null;
 
+async function callEngine(sourceName, query) {
+    return globalThis.getEngine(sourceName, query, { rootDir: PROJECT_ROOT });
+}
+
 async function ensureLocalDsCore() {
     if (localDsCoreReady) return;
     if (localDsCorePromise) {
@@ -69,7 +73,7 @@ function buildTestResult(interfaceName, success, data, error, duration) {
 async function testHome(sourceName) {
     const start = performance.now();
     try {
-        const data = await globalThis.getEngine(sourceName, {});
+        const data = await callEngine(sourceName, {});
         const duration = Math.round(performance.now() - start);
         const hasClasses = data && Array.isArray(data.class) && data.class.length > 0;
         const hasList = data && Array.isArray(data.list) && data.list.length > 0;
@@ -85,7 +89,7 @@ async function testCategory(sourceName, classId, ext) {
     try {
         const query = { ac: "list", t: classId };
         if (ext) query.ext = ext;
-        const data = await globalThis.getEngine(sourceName, query);
+        const data = await callEngine(sourceName, query);
         const duration = Math.round(performance.now() - start);
         const hasList = data && Array.isArray(data.list) && data.list.length > 0;
         const success = !!hasList;
@@ -103,7 +107,7 @@ async function testDetail(sourceName, ids) {
     const start = performance.now();
     const idsArray = Array.isArray(ids) ? ids : (typeof ids === "string" && ids.includes(",") ? ids.split(",") : [String(ids)]);
     try {
-        const data = await globalThis.getEngine(sourceName, { ac: "detail", ids: idsArray });
+        const data = await callEngine(sourceName, { ac: "detail", ids: idsArray });
         const duration = Math.round(performance.now() - start);
         const hasList = data && Array.isArray(data.list) && data.list.length > 0;
         const success = !!hasList;
@@ -129,7 +133,7 @@ async function testDetail(sourceName, ids) {
 async function testSearch(sourceName, keyword) {
     const start = performance.now();
     try {
-        const data = await globalThis.getEngine(sourceName, { wd: keyword });
+        const data = await callEngine(sourceName, { wd: keyword });
         const duration = Math.round(performance.now() - start);
         const hasList = data && Array.isArray(data.list) && data.list.length > 0;
         const success = !!hasList;
@@ -147,7 +151,7 @@ async function testPlay(sourceName, playUrl, flag) {
     try {
         const query = { play: playUrl };
         if (flag) query.flag = flag;
-        const data = await globalThis.getEngine(sourceName, query);
+        const data = await callEngine(sourceName, query);
         const duration = Math.round(performance.now() - start);
         const hasUrl = data && data.url && typeof data.url === "string" && data.url.length > 0;
         const success = !!hasUrl;
@@ -215,7 +219,7 @@ export const evaluate_spider_source = async (args) => {
     const homeStart = performance.now();
     let homeData = null;
     try {
-        homeData = await globalThis.getEngine(source_name, {});
+        homeData = await callEngine(source_name, {});
     } catch (_) {}
     const homeResult = buildTestResult("首页(home)", !!(homeData && (Array.isArray(homeData.class) || Array.isArray(homeData.list))), homeData, undefined, Math.round(performance.now() - homeStart));
     if (!homeResult.success && homeData) homeResult.error = "返回数据中无有效分类或推荐列表";
@@ -235,7 +239,7 @@ export const evaluate_spider_source = async (args) => {
         const catStart = performance.now();
         let catData = null;
         try {
-            catData = await globalThis.getEngine(source_name, { ac: "list", t: firstCategoryId });
+            catData = await callEngine(source_name, { ac: "list", t: firstCategoryId });
         } catch (_) {}
         const hasList = catData && Array.isArray(catData.list) && catData.list.length > 0;
         const catResult = { ...buildTestResult("一级(category)", !!hasList, catData, hasList ? undefined : "分类列表为空", Math.round(performance.now() - catStart)), class_id: firstCategoryId, first_item: hasList ? truncateData(catData.list[0], 500) : undefined };
@@ -260,7 +264,7 @@ export const evaluate_spider_source = async (args) => {
         const detailStart = performance.now();
         let detailData = null;
         try {
-            detailData = await globalThis.getEngine(source_name, { ac: "detail", ids: detailIdsArray });
+            detailData = await callEngine(source_name, { ac: "detail", ids: detailIdsArray });
         } catch (_) {}
         const hasDetailList = detailData && Array.isArray(detailData.list) && detailData.list.length > 0;
         const detailResult = { ...buildTestResult("二级(detail)", !!hasDetailList, detailData, hasDetailList ? undefined : "详情数据为空", Math.round(performance.now() - detailStart)), test_ids: firstItemIds };
