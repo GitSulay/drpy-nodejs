@@ -42,5 +42,8 @@ const start = performance.now();
 // const h = await getEngine('腾云驾雾[官]', {do: 'ds', ac: 'list', t: 'movie', ext: 'eyJzb3J0IjoiODEifQ=='})
 // console.log(h)
 
-const i = await globalThis.getEngine('聚合短剧[短]', {do: 'cat', ac: 'list', t: '七猫', ext: ''})
-console.log(i)
+// const i = await globalThis.getEngine('聚合短剧[短]', {do: 'cat', ac: 'list', t: '七猫', ext: ''})
+// console.log(i)
+
+const j = await globalThis.getEngine('剧圈圈', {do: 'ds', ac: 'list', t: 'dianying', ext: ''})
+console.log(j)

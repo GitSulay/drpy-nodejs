@@ -188,7 +188,8 @@ export const test_spider_interface = async (args) => {
 };
 
 export const evaluate_spider_source = async (args) => {
-    const { source_name, class_id, keyword, timeout_seconds } = args;
+    const { source_name, class_id, timeout_seconds } = args;
+    const effectiveKeyword = args.keyword === undefined ? "斗罗大陆" : args.keyword;
     const maxTimeout = (timeout_seconds || 120) * 1000;
 
     await ensureLocalDsCore();
@@ -211,7 +212,13 @@ export const evaluate_spider_source = async (args) => {
     let firstPlayFlag = null;
 
     // Step 1: Test Home
-    const homeResult = await testHome(source_name);
+    const homeStart = performance.now();
+    let homeData = null;
+    try {
+        homeData = await globalThis.getEngine(source_name, {});
+    } catch (_) {}
+    const homeResult = buildTestResult("首页(home)", !!(homeData && (Array.isArray(homeData.class) || Array.isArray(homeData.list))), homeData, undefined, Math.round(performance.now() - homeStart));
+    if (!homeResult.success && homeData) homeResult.error = "返回数据中无有效分类或推荐列表";
     results.interfaces.home = homeResult;
     if (homeResult.success) {
         results.evaluation.details.push("✅ 首页: 正常");
@@ -219,30 +226,26 @@ export const evaluate_spider_source = async (args) => {
         results.evaluation.details.push(`❌ 首页: ${homeResult.error || "无数据"}`);
     }
 
-    // Extract category ID from home data
-    if (!firstCategoryId && homeResult.success) {
-        try {
-            const homeData = await globalThis.getEngine(source_name, {});
-            if (homeData && Array.isArray(homeData.class) && homeData.class.length > 0) {
-                firstCategoryId = homeData.class[0].type_id || homeData.class[0].id || String(homeData.class[0]);
-            }
-        } catch (_) {}
+    if (!firstCategoryId && homeData && Array.isArray(homeData.class) && homeData.class.length > 0) {
+        firstCategoryId = homeData.class[0].type_id || homeData.class[0].id || String(homeData.class[0]);
     }
 
     // Step 2: Test Category (一级)
     if (firstCategoryId) {
-        const catResult = await testCategory(source_name, firstCategoryId);
+        const catStart = performance.now();
+        let catData = null;
+        try {
+            catData = await globalThis.getEngine(source_name, { ac: "list", t: firstCategoryId });
+        } catch (_) {}
+        const hasList = catData && Array.isArray(catData.list) && catData.list.length > 0;
+        const catResult = { ...buildTestResult("一级(category)", !!hasList, catData, hasList ? undefined : "分类列表为空", Math.round(performance.now() - catStart)), class_id: firstCategoryId, first_item: hasList ? truncateData(catData.list[0], 500) : undefined };
         results.interfaces.category = catResult;
         if (catResult.success) {
             results.evaluation.details.push(`✅ 一级: 正常 (分类ID: ${firstCategoryId}, ${catResult.item_count}条结果)`);
-            // Extract first item ID for detail test
-            try {
-                const catData = await globalThis.getEngine(source_name, { ac: "list", t: firstCategoryId });
-                if (catData && Array.isArray(catData.list) && catData.list.length > 0) {
-                    const firstItem = catData.list[0];
-                    firstItemIds = firstItem.vod_id || firstItem.id || firstItem.url;
-                }
-            } catch (_) {}
+            if (hasList) {
+                const firstItem = catData.list[0];
+                firstItemIds = firstItem.vod_id || firstItem.id || firstItem.url;
+            }
         } else {
             results.evaluation.details.push(`❌ 一级: ${catResult.error || "无数据"} (分类ID: ${firstCategoryId})`);
         }
@@ -253,29 +256,35 @@ export const evaluate_spider_source = async (args) => {
 
     // Step 3: Test Detail (二级)
     if (firstItemIds) {
-        const detailResult = await testDetail(source_name, firstItemIds);
+        const detailIdsArray = Array.isArray(firstItemIds) ? firstItemIds : [String(firstItemIds)];
+        const detailStart = performance.now();
+        let detailData = null;
+        try {
+            detailData = await globalThis.getEngine(source_name, { ac: "detail", ids: detailIdsArray });
+        } catch (_) {}
+        const hasDetailList = detailData && Array.isArray(detailData.list) && detailData.list.length > 0;
+        const detailResult = { ...buildTestResult("二级(detail)", !!hasDetailList, detailData, hasDetailList ? undefined : "详情数据为空", Math.round(performance.now() - detailStart)), test_ids: firstItemIds };
+        if (hasDetailList) {
+            const item = detailData.list[0];
+            detailResult.detail_preview = { vod_name: item.vod_name || item.title, vod_play_from: item.vod_play_from, vod_play_url_count: item.vod_play_url ? item.vod_play_url.split("#").length : 0 };
+        }
         results.interfaces.detail = detailResult;
         if (detailResult.success) {
             results.evaluation.details.push(`✅ 二级: 正常 (ID: ${firstItemIds})`);
-            // Extract play URL from detail
-            try {
-                const detailIdsArray = Array.isArray(firstItemIds) ? firstItemIds : [String(firstItemIds)];
-                const detailData = await globalThis.getEngine(source_name, { ac: "detail", ids: detailIdsArray });
-                if (detailData && Array.isArray(detailData.list) && detailData.list.length > 0) {
-                    const item = detailData.list[0];
-                    if (item.vod_play_url) {
-                        const urls = item.vod_play_url.split("#");
-                        if (urls.length > 0 && urls[0]) {
-                            const parts = urls[0].split("$");
-                            firstPlayUrl = parts.length > 1 ? parts[1] : parts[0];
-                        }
-                    }
-                    if (item.vod_play_from) {
-                        const froms = item.vod_play_from.split("$");
-                        firstPlayFlag = froms[0] || undefined;
+            if (hasDetailList) {
+                const item = detailData.list[0];
+                if (item.vod_play_url) {
+                    const urls = item.vod_play_url.split("#");
+                    if (urls.length > 0 && urls[0]) {
+                        const parts = urls[0].split("$");
+                        firstPlayUrl = parts.length > 1 ? parts[1] : parts[0];
                     }
                 }
-            } catch (_) {}
+                if (item.vod_play_from) {
+                    const froms = item.vod_play_from.split("$$$");
+                    if (froms.length > 0) firstPlayFlag = froms[0] || undefined;
+                }
+            }
         } else {
             results.evaluation.details.push(`❌ 二级: ${detailResult.error || "无数据"} (ID: ${firstItemIds})`);
         }
@@ -285,13 +294,13 @@ export const evaluate_spider_source = async (args) => {
     }
 
     // Step 4: Test Search
-    if (keyword !== undefined && keyword !== null) {
-        const searchResult = await testSearch(source_name, keyword || "斗罗大陆");
+    if (effectiveKeyword !== "") {
+        const searchResult = await testSearch(source_name, effectiveKeyword);
         results.interfaces.search = searchResult;
         if (searchResult.success) {
-            results.evaluation.details.push(`✅ 搜索: 正常 (关键词: ${keyword || "斗罗大陆"}, ${searchResult.item_count}条结果)`);
+            results.evaluation.details.push(`✅ 搜索: 正常 (关键词: ${effectiveKeyword}, ${searchResult.item_count}条结果)`);
         } else {
-            results.evaluation.details.push(`❌ 搜索: ${searchResult.error || "无数据"} (关键词: ${keyword || "斗罗大陆"})`);
+            results.evaluation.details.push(`❌ 搜索: ${searchResult.error || "无数据"} (关键词: ${effectiveKeyword})`);
         }
     }
 
