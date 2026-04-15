@@ -224,13 +224,86 @@ let res = await batchFetch([{url:'...', options:{}}, ...]);
 lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({title:'', content:''}) }; }
 ```
 
-### 4. 全局辅助函数
-| 辅助函数 | 描述 |
+### 4. 全局辅助函数（沙箱预注入）
+
+> ⚠️ **所有以下函数/变量已预注入 VM 沙箱，直接使用即可，绝不要重复定义！**
+> 完整 20 分类 100+ 条目详见 `get_drpy_libs_info` 工具返回值。
+
+#### HTTP 请求
+| 函数 | 描述 |
 | :--- | :--- |
-| `request(url, opt)` / `post` | 异步 HTTP GET/POST。 |
-| `log(msg)` | 控制台日志（通过 `read_logs` 查看）。 |
-| `setItem(k, v)` / `getItem(k)` | 持久化存储。 |
-| `urljoin(base, path)` | URL 拼接。 |
+| `request(url, opt, ocr_flag)` | 异步 HTTP 请求（自动注入 UA/Referer/rule.headers） |
+| `post(url, obj)` | 异步 POST 请求 |
+| `fetch(url, opt)` | `request` 的别名 |
+| `reqCookie(url, obj, all_cookie)` | 请求并提取 Cookie，返回 `{cookie, html}` |
+| `getHtml(url)` | 请求 HTML（含 Cookie 注入 + 宝塔验证绕过） |
+| `getCode(url, obj)` | 请求 + 宝塔验证绕过 |
+| `checkHtml(html, url, obj)` | 检测并绕过宝塔防火墙 |
+| `batchFetch(tasks)` | 批量并发请求，传入 `[{url, options}, ...]` |
+
+#### HTML/JSON 解析
+| 函数 | 描述 |
+| :--- | :--- |
+| `pdfa(html, rule)` | 解析列表，返回数组 |
+| `pdfh(html, rule)` | 解析单个节点，返回字符串 |
+| `pd(html, rule)` | 解析 URL（自动补全相对路径） |
+| `jsp(pdfh)` | jsoup 风格解析包装器 |
+
+#### 编码/加密
+| 函数 | 描述 |
+| :--- | :--- |
+| `base64Encode(str)` / `base64Decode(str)` | Base64 编码/解码 |
+| `md5(str)` | MD5 哈希 |
+| `sha1(str)` / `sha256(str)` / `sha512(str)` | SHA 系列哈希 |
+| `CryptoJSW` | CryptoJS 完整库（AES/DES/MD5/HMAC/PBKDF2 等） |
+| `aesX` / `desX` / `rsaX` | AES/DES/RSA 加解密封装 |
+| `hexToString(hex)` / `stringToHex(str)` | 十六进制转换 |
+| `encodeStr(str, encode)` / `decodeStr(str, encode)` | 字符编码转换（gbk/utf-8 等） |
+
+#### 压缩/解码
+| 函数 | 描述 |
+| :--- | :--- |
+| `gzip(data)` / `ungzip(data)` | Gzip 压缩/解压（Buffer 输入） |
+| `enBytes2Str(buf)` / `str2EnBytes(str)` | 字节与字符串互转 |
+| `gdb64Decode(str)` / `gdb64Encode(str)` | Gzip + Base64 编解码 |
+| `compressJs(str)` / `decompressJs(str)` | JS 代码压缩/解压 |
+| `decodeBase64Gzip(str)` | Base64 解码 + Gzip 解压一体化 |
+
+#### 存储/状态
+| 函数 | 描述 |
+| :--- | :--- |
+| `setItem(k, v)` | 持久化存储（按源隔离） |
+| `getItem(k, v)` | 读取持久化存储（v 为默认值） |
+| `clearItem(k)` | 删除存储项 |
+| `log(msg)` | 输出日志（通过 `read_logs` 查看） |
+
+#### 字符串/文本处理
+| 函数 | 描述 |
+| :--- | :--- |
+| `urljoin(base, path)` | URL 拼接（自动处理相对路径） |
+| `matchesAll(str, regex)` | 正则全局匹配，返回所有结果数组 |
+| `cut(str, start, end)` | 截取字符串中两个标记之间的内容 |
+| `req(url, opt)` | 底层 HTTP 请求库（支持 Buffer/Binary） |
+| `randomUa.generateUa()` | 随机生成浏览器 User-Agent |
+
+#### 常用常量
+| 常量 | 值/描述 |
+| :--- | :--- |
+| `MOBILE_UA` | 移动端 User-Agent |
+| `PC_UA` | PC 端 User-Agent |
+| `DICT` | `abcdefghijklmnopqrstuvwxyz0123456789` |
+| `NOVEL_DIR` | 小说缓存目录 |
+| `simplecc` | 简繁转换库（`.t2s()` / `.s2t()`） |
+
+#### Node.js 内置（部分可用）
+| 对象 | 描述 |
+| :--- | :--- |
+| `Buffer` | Node.js Buffer 类 |
+| `process` | `process.env` / `process.cwd()` |
+| `require` | CommonJS 模块加载（受限） |
+| `console` | `console.log` 等 |
+| `JSON` / `Math` / `Date` | JS 内置对象 |
+| `Array` / `String` / `RegExp` / `Object` | JS 内置类型（含 ES6 扩展） |
 
 ### 5. 内容类型说明
 
@@ -291,7 +364,7 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `fetch_spider_url` | 测试连通性/请求头/响应内容。 |
 | `debug_spider_rule` | 测试 CSS/正则选择器（`pdfa`/`pdfh`/`pd` 模式）。 |
 | `get_spider_template` | 获取标准爬虫代码模板。 |
-| `get_drpy_libs_info` | 列出可用的全局辅助函数。 |
+| `get_drpy_libs_info` | 列出 VM 沙箱中所有预注入的全局函数/变量（20 分类 100+ 条目，写源前务必调用以避免重复定义已有函数）。 |
 | `read_logs` | 读取最近的应用运行日志。 |
 | `sql_query` | 在数据库上执行只读 SQL 查询。 |
 | `manage_config` | 读取/更新配置（config/env.json）。 |

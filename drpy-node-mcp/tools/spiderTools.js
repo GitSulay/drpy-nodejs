@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import fs from "fs-extra";
 import { resolvePath, isSafePath, PROJECT_ROOT } from "../utils/pathHelper.js";
 import { decodeDsSource } from "../utils/dsHelper.js";
+import { get_drpy_libs_info } from "./drpyLibsInfo.js";
 import { exec } from "child_process";
 import util from "util";
 import path from "path";
@@ -495,38 +496,7 @@ var rule = {
     }
 };
 
-export const get_drpy_libs_info = async () => {
-    const info = {
-        "Global Objects": [
-            "request(url, options) / req(url, options) - HTTP Request", 
-            "post(url, options) - HTTP POST",
-            "pdfa(html, rule) - Parse List (Cheerio)", 
-            "pdfh(html, rule) - Parse Html (Cheerio)", 
-            "pd(html, rule) - Parse Url (Cheerio + urljoin)",
-            "log(msg) / print(msg) - Logging", 
-            "setItem(key, value) / getItem(key) - Storage",
-            "urljoin(base, path) - URL Joining",
-            "local - Local storage object",
-            "input - Current input (url or content)",
-            "HOST - Current source host",
-            "rule - Current rule object"
-        ],
-        "Parsing Rules": [
-            "Format: selector;attr1;attr2...",
-            "pdfa (list): Returns array. Example: '.list li;a&&title;a&&href'",
-            "pdfh (single): Returns string. Example: 'h1&&Text'",
-            "pd (url): Returns resolved URL.",
-            "Special syntax: && (separator), || (backup), * (all), :eq(n) (index)",
-            "Attributes: Text, Html, href (auto-resolves), src, data-*, etc."
-        ]
-    };
-    return {
-        content: [{
-            type: "text",
-            text: JSON.stringify(info, null, 2)
-        }]
-    }
-};
+export { get_drpy_libs_info };
 
 export const validate_spider = async (args) => {
     const filePath = args?.path;

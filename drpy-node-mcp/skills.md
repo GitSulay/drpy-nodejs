@@ -223,13 +223,86 @@ let res = await batchFetch([{url:'...', options:{}}, ...]);
 lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({title:'', content:''}) }; }
 ```
 
-### 4. Global Helpers
-| Helper | Description |
+### 4. Global Helpers (Pre-injected in Sandbox)
+
+> ⚠️ **All functions/variables below are pre-injected into the VM sandbox. Use them directly — NEVER redefine them!**
+> For the complete 20-category 100+ entry reference, call the `get_drpy_libs_info` tool.
+
+#### HTTP Requests
+| Function | Description |
 | :--- | :--- |
-| `request(url, opt)` / `post` | Async HTTP GET/POST. |
-| `log(msg)` | Console log (view in `read_logs`). |
-| `setItem(k, v)` / `getItem(k)` | Persistent storage. |
-| `urljoin(base, path)` | URL resolution. |
+| `request(url, opt, ocr_flag)` | Async HTTP request (auto-injects UA/Referer/rule.headers) |
+| `post(url, obj)` | Async POST request |
+| `fetch(url, opt)` | Alias for `request` |
+| `reqCookie(url, obj, all_cookie)` | Request and extract cookies, returns `{cookie, html}` |
+| `getHtml(url)` | Request HTML (with cookie injection + BaoTa bypass) |
+| `getCode(url, obj)` | Request with BaoTa firewall bypass |
+| `checkHtml(html, url, obj)` | Detect and bypass BaoTa firewall |
+| `batchFetch(tasks)` | Batch concurrent requests, pass `[{url, options}, ...]` |
+
+#### HTML/JSON Parsing
+| Function | Description |
+| :--- | :--- |
+| `pdfa(html, rule)` | Parse list, returns array |
+| `pdfh(html, rule)` | Parse single node, returns string |
+| `pd(html, rule)` | Parse URL (auto-resolves relative paths) |
+| `jsp(pdfh)` | jsoup-style parsing wrapper |
+
+#### Encoding/Crypto
+| Function | Description |
+| :--- | :--- |
+| `base64Encode(str)` / `base64Decode(str)` | Base64 encode/decode |
+| `md5(str)` | MD5 hash |
+| `sha1(str)` / `sha256(str)` / `sha512(str)` | SHA family hashing |
+| `CryptoJSW` | Full CryptoJS library (AES/DES/MD5/HMAC/PBKDF2 etc.) |
+| `aesX` / `desX` / `rsaX` | AES/DES/RSA encrypt/decrypt wrappers |
+| `hexToString(hex)` / `stringToHex(str)` | Hex conversion |
+| `encodeStr(str, encode)` / `decodeStr(str, encode)` | Charset encoding conversion (gbk/utf-8 etc.) |
+
+#### Compression/Decoding
+| Function | Description |
+| :--- | :--- |
+| `gzip(data)` / `ungzip(data)` | Gzip compress/decompress (Buffer input) |
+| `enBytes2Str(buf)` / `str2EnBytes(str)` | Bytes ↔ string conversion |
+| `gdb64Decode(str)` / `gdb64Encode(str)` | Gzip + Base64 encode/decode |
+| `compressJs(str)` / `decompressJs(str)` | JS code compress/decompress |
+| `decodeBase64Gzip(str)` | Base64 decode + Gzip decompress in one step |
+
+#### Storage/State
+| Function | Description |
+| :--- | :--- |
+| `setItem(k, v)` | Persistent storage (isolated per source) |
+| `getItem(k, v)` | Read storage (v is default value) |
+| `clearItem(k)` | Delete storage item |
+| `log(msg)` | Output log (view via `read_logs`) |
+
+#### String/Text Processing
+| Function | Description |
+| :--- | :--- |
+| `urljoin(base, path)` | URL join (auto-resolves relative paths) |
+| `matchesAll(str, regex)` | Regex global match, returns all results array |
+| `cut(str, start, end)` | Extract substring between two markers |
+| `req(url, opt)` | Low-level HTTP request lib (supports Buffer/Binary) |
+| `randomUa.generateUa()` | Generate random browser User-Agent |
+
+#### Common Constants
+| Constant | Value/Description |
+| :--- | :--- |
+| `MOBILE_UA` | Mobile User-Agent string |
+| `PC_UA` | PC User-Agent string |
+| `DICT` | `abcdefghijklmnopqrstuvwxyz0123456789` |
+| `NOVEL_DIR` | Novel cache directory |
+| `simplecc` | Simplified-Traditional Chinese converter (`.t2s()` / `.s2t()`) |
+
+#### Node.js Built-ins (Partially Available)
+| Object | Description |
+| :--- | :--- |
+| `Buffer` | Node.js Buffer class |
+| `process` | `process.env` / `process.cwd()` |
+| `require` | CommonJS module loader (restricted) |
+| `console` | `console.log` etc. |
+| `JSON` / `Math` / `Date` | JS built-in objects |
+| `Array` / `String` / `RegExp` / `Object` | JS built-in types (with ES6 extensions) |
 
 ### 5. Content Type Specifics
 
@@ -290,7 +363,7 @@ The following 6 file tools (`list_directory`, `read_file`, `write_file`, `delete
 | `fetch_spider_url` | Test connectivity/headers/response content. |
 | `debug_spider_rule` | Test CSS/Regex selectors with `pdfa`/`pdfh`/`pd` modes. |
 | `get_spider_template` | Get standard spider code template. |
-| `get_drpy_libs_info` | List available global helper functions. |
+| `get_drpy_libs_info` | List all pre-injected global functions/variables in the VM sandbox (20 categories, 100+ entries — call before writing sources to avoid redefining existing functions). |
 | `read_logs` | Read recent application logs. |
 | `sql_query` | Execute read-only SQL queries on the database. |
 | `manage_config` | Read/update config (config/env.json). |
