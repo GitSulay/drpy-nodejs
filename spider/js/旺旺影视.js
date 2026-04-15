@@ -147,9 +147,12 @@ var rule = {
         return setResult(d);
     },
     lazy: async function (flag, id) {
-        const { pdfh } = this;
         let playUrl = /^https?:\/\//.test(id) ? id : rule.host + id;
-        let html = await request(playUrl, { headers: rule.headers });
+        let headers = {
+            'User-Agent': rule.headers['User-Agent'],
+            'Referer': rule.host + '/'
+        };
+        let html = await request(playUrl, { headers: Object.assign({}, rule.headers, { Referer: playUrl }) });
         let purl = '';
         let m = html.match(/player_aaaa\s*=\s*(\{[\s\S]*?\})/);
         if (m && m[1]) {
@@ -160,32 +163,27 @@ var rule = {
                 else if (player.encrypt == '2') purl = unescape(Buffer.from(purl, 'base64').toString());
             } catch (e) {}
         }
-        if (!purl) {
-            let src = pdfh(html, 'iframe&&src');
-            if (src) purl = src;
+        if (purl && !/^https?:\/\//.test(purl) && !/\.m3u8|\.mp4|\.flv/i.test(purl)) {
+            purl = urljoin(rule.host, purl);
         }
-        if (!purl) return { parse: 1, url: playUrl, jx: 0 };
+        if (purl && /\.m3u8|\.mp4|\.flv/i.test(purl)) {
+            return { parse: 0, jx: 0, url: purl, header: headers };
+        }
+
+        let text = String(html || '').replace(/\\\//g, '/');
+        let direct = text.match(/https?:\/\/[^'"\s<>]+\.(m3u8|mp4|flv)(\?[^'"\s<>]*)?/i);
+        if (direct && direct[0]) {
+            return { parse: 0, jx: 0, url: direct[0], header: headers };
+        }
+
+        let src = pdfh(html, 'video&&src') || pdfh(html, 'source&&src') || pdfh(html, 'iframe&&src');
+        if (src) purl = src;
+        if (!purl) return { parse: 1, url: playUrl, jx: 0, header: headers };
         if (!/^https?:\/\//.test(purl)) purl = urljoin(rule.host, purl);
-        if (/\.m3u8|\.mp4|\.flv/.test(purl)) {
-            return {
-                parse: 0,
-                jx: 0,
-                url: purl,
-                header: {
-                    'User-Agent': rule.headers['User-Agent'],
-                    'Referer': rule.host + '/'
-                }
-            };
+        if (/\.m3u8|\.mp4|\.flv/i.test(purl)) {
+            return { parse: 0, jx: 0, url: purl, header: headers };
         }
-        return {
-            parse: 1,
-            jx: 0,
-            url: purl,
-            header: {
-                'User-Agent': rule.headers['User-Agent'],
-                'Referer': rule.host + '/'
-            }
-        };
+        return { parse: 1, jx: 0, url: purl, header: headers };
     }
 };
 
