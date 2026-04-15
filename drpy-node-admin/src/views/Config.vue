@@ -72,6 +72,10 @@ const configDescriptions = {
   enable_cat: '启用 CatVod 引擎 (0=禁用, 1=启用, 2=自动)',
   enable_old_config: '启用旧配置格式',
 
+  // House Repository
+  HOUSE_TOKEN: 'DS源仓库认证 Token（JWT，对应 Bearer 后的部分）',
+  HOUSER_URL: 'DS源仓库地址（默认 http://183.87.133.60:5678/）',
+
   // Debug
   show_curl: '显示 cURL 命令',
   show_req: '显示请求详情',
@@ -86,6 +90,7 @@ const groups = {
   'AI 服务': ['spark_ai_authKey', 'deepseek_apiKey', 'kimi_apiKey', 'now_ai', 'sparkBotObject'],
   '代理设置': ['enable_system_proxy', 'PROXY_AUTH', 'play_proxy_mode', 'play_local_proxy_type', 'enable_doh', 'allow_forward', 'allow_ftp_cache_clear', 'allow_webdav_cache_clear'],
   '引擎设置': ['enable_dr2', 'enable_py', 'enable_php', 'enable_cat', 'enable_old_config', 'enable_self_jx'],
+  '仓库配置': ['HOUSE_TOKEN', 'HOUSER_URL'],
   '其他设置': ['thread', 'api_pwd', 'link_url', 'enable_link_data', 'enable_link_push', 'enable_link_jar', 'mg_hz', 'show_curl', 'show_req', 'enable_rule_name', 'hide_adult', 'cat_sub_code', 'must_sub_code']
 }
 

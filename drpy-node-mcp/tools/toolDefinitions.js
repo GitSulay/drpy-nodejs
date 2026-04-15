@@ -7,6 +7,7 @@ import * as dbTools from "./dbTools.js";
 import * as systemTools from "./systemTools.js";
 import * as apiTools from "./apiTools.js";
 import * as spiderTestTools from "./spiderTestTools.js";
+import * as houseTools from "./houseTools.js";
 
 export const toolHandlers = {
     list_directory: fsTools.list_directory,
@@ -40,6 +41,9 @@ export const toolHandlers = {
 
     test_spider_interface: spiderTestTools.test_spider_interface,
     evaluate_spider_source: spiderTestTools.evaluate_spider_source,
+
+    house_verify: houseTools.house_verify,
+    house_file: houseTools.house_file,
 };
 
 export const tools = [
@@ -478,6 +482,73 @@ export const tools = [
         },
       },
       required: ["source_name"],
+    },
+  },
+  {
+    name: "house_verify",
+    description: "【仓库专用】验证仓库连接和 TOKEN 可用性。检查 config/env.json 中的 HOUSER_URL 和 HOUSE_TOKEN 配置，测试与仓库的连通性和 Token 有效性。在使用其他仓库工具前，建议先调用此工具确认配置正确。",
+    inputSchema: {
+      type: "object",
+      properties: {},
+    },
+  },
+  {
+    name: "house_file",
+    description: "【仓库专用】DS源仓库文件管理工具，支持对仓库中的文件进行增删查改操作。通过 action 参数指定操作类型。配置要求：需在 config/env.json 中设置 HOUSE_TOKEN（必填）和 HOUSER_URL（可选，默认 http://183.87.133.60:5678/）。上传时会自动检测同名文件并走替换逻辑。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["list", "upload", "replace", "delete", "info", "toggle_visibility", "update_tags"],
+          description: "操作类型：list=文件列表, upload=上传文件(自动检测同名替换), replace=按ID替换文件, delete=删除文件, info=获取文件元数据, toggle_visibility=切换公开/私密, update_tags=更新标签。",
+        },
+        path: {
+          type: "string",
+          description: "【upload/replace】要上传的文件路径（相对于 drpy-node 项目根目录，如 spider/js/测试.js）。",
+        },
+        file_id: {
+          type: "number",
+          description: "【replace/delete/toggle_visibility/update_tags】仓库中的文件记录 ID。",
+        },
+        cid: {
+          type: "string",
+          description: "【info】文件的 IPFS CID，用于查询元数据。",
+        },
+        search: {
+          type: "string",
+          description: "【list】按文件名搜索关键词。",
+        },
+        page: {
+          type: "number",
+          description: "【list】页码，默认 1。",
+        },
+        limit: {
+          type: "number",
+          description: "【list】每页数量，默认 20。",
+        },
+        tag: {
+          type: "string",
+          description: "【list】按标签筛选，逗号分隔。",
+        },
+        tags: {
+          type: "string",
+          description: "【upload/update_tags】标签，逗号分隔（如 'js,dr2'）或字符串数组。",
+        },
+        is_public: {
+          type: "boolean",
+          description: "【upload】是否公开，默认 true。",
+        },
+        auto_replace: {
+          type: "boolean",
+          description: "【upload】是否自动检测同名文件并替换（默认 true）。设为 false 则始终新建上传。",
+        },
+        uploader: {
+          type: "string",
+          description: "【list】按上传者 ID 筛选，逗号分隔。",
+        },
+      },
+      required: ["action"],
     },
   },
 ];

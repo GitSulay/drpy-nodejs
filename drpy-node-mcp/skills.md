@@ -388,3 +388,5 @@ The following 6 file tools (`list_directory`, `read_file`, `write_file`, `delete
 | `restart_service` | Restart drpy-node service (pm2). |
 | `test_spider_interface` | Test a single interface (home/category/detail/search/play) of a spider source. |
 | `evaluate_spider_source` | Automated full-flow evaluation: tests home→category→detail→search→play and scores the source validity. |
+| `house_verify` | 【Repository】Verify repository connection and HOUSE_TOKEN validity. Call before using other house tools. |
+| `house_file` | 【Repository】DS source repository file management. Supports: list, upload (auto-detect same-name replacement), replace, delete, info, toggle_visibility, update_tags. Auto-tags by source type (ds/catvod/php/hipy). Requires HOUSE_TOKEN in config. |

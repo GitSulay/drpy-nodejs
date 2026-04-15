@@ -389,3 +389,5 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 | `restart_service` | 重启 drpy-node 服务（pm2）。 |
 | `test_spider_interface` | 测试源的单个接口（首页/一级/二级/搜索/播放）。 |
 | `evaluate_spider_source` | 自动化全流程评估：依次测试首页→一级→二级→搜索→播放并评分源的有效性。 |
+| `house_verify` | 【仓库专用】验证仓库连接和 TOKEN 可用性。使用其他仓库工具前建议先调用确认配置正确。 |
+| `house_file` | 【仓库专用】DS源仓库文件管理。支持：文件列表、上传（自动检测同名替换）、替换、删除、元数据查询、切换公开/私密、更新标签。自动根据源类型打标签（ds/catvod/php/hipy）。需在 config/env.json 配置 HOUSE_TOKEN。 |
