@@ -255,15 +255,30 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 
 ---
 
+## 文件读写工具使用限制（重要！）
+
+以下 6 个文件工具（`list_directory`、`read_file`、`write_file`、`delete_file`、`edit_file`、`find_in_file`）**仅限操作 drpy-node 项目内的文件**，具有严格的范围限制：
+
+1. **路径限制**：所有路径参数都是相对于 drpy-node 项目根目录的相对路径，无法访问项目外的文件。
+2. **文件类型限制**：`write_file`、`edit_file`、`delete_file` **禁止操作 `.md`、`.txt`、`.rst`、`.doc` 等文档文件**。代码层面会直接拦截并报错。
+3. **正确用途**：这些工具仅用于操作 drpy-node 项目的代码文件，如爬虫源（`spider/js/*.js`）、配置（`config/*.json`）等。
+4. **禁止用途**：
+   - ❌ 创建或编辑 README.md、CHANGELOG.md 等文档文件
+   - ❌ 创建或编辑笔记、说明文件等 .txt 文件
+   - ❌ 操作 drpy-node 项目以外的任何文件
+5. **替代方案**：如需创建/编辑文档文件（.md/.txt 等），请使用 IDE 内置的 Write/Edit 工具，不要使用本 MCP 的文件工具。
+
+---
+
 ## 工具参考
 | 工具 | 用途 |
 | :--- | :--- |
-| `list_directory` | 列出项目文件和目录。 |
-| `read_file` | 读取文件内容 & **自动解密** DS 源。 |
-| `write_file` | 写入/创建源文件。 |
-| `delete_file` | 删除文件或目录。 |
-| `edit_file` | 修改已有文件（优先用于小改动）。推荐 `replace_text` 模式：按文本搜索并替换，无需行号。也支持 `replace_lines`/`delete_lines`/`insert_lines` 行号操作。每次调用执行一个操作。 |
-| `find_in_file` | 在文件中搜索文本或正则，返回匹配行号和上下文。配合 `edit_file` 的行号操作实现精确行级编辑。 |
+| `list_directory` | 【仅限 drpy-node 项目】列出项目文件和目录。 |
+| `read_file` | 【仅限 drpy-node 项目】读取文件内容 & **自动解密** DS 源。 |
+| `write_file` | 【仅限 drpy-node 项目代码文件】写入/创建源文件。**禁止 .md/.txt 等文档文件！** |
+| `delete_file` | 【仅限 drpy-node 项目】删除文件或目录。 |
+| `edit_file` | 【仅限 drpy-node 项目代码文件】修改已有文件。推荐 `replace_text` 模式：按文本搜索并替换，无需行号。也支持 `replace_lines`/`delete_lines`/`insert_lines` 行号操作。**禁止 .md/.txt 等文档文件！** |
+| `find_in_file` | 【仅限 drpy-node 项目】在文件中搜索文本或正则，返回匹配行号和上下文。配合 `edit_file` 的行号操作实现精确行级编辑。 |
 | `list_sources` | 列出所有爬虫源文件（spider/js 和 spider/catvod）。 |
 | `get_routes_info` | 获取已注册的路由和控制器信息。 |
 | `get_drpy_api_list` | 获取完整的 drpy-node API 列表（含参数和示例）。 |

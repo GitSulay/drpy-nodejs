@@ -254,15 +254,30 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 
 ---
 
+## File Tool Usage Restrictions (IMPORTANT!)
+
+The following 6 file tools (`list_directory`, `read_file`, `write_file`, `delete_file`, `edit_file`, `find_in_file`) are **strictly limited to drpy-node project files only**:
+
+1. **Path restriction**: All path parameters are relative to the drpy-node project root directory. Files outside the project cannot be accessed.
+2. **File type restriction**: `write_file`, `edit_file`, `delete_file` **MUST NOT be used on `.md`, `.txt`, `.rst`, `.doc`, or other document files**. The code will reject these operations with an error.
+3. **Intended use**: These tools are only for operating on drpy-node project code files, such as spider sources (`spider/js/*.js`), configs (`config/*.json`), etc.
+4. **Prohibited use**:
+   - ❌ Creating or editing README.md, CHANGELOG.md, or other documentation files
+   - ❌ Creating or editing notes, description files, or other .txt files
+   - ❌ Operating on any files outside the drpy-node project
+5. **Alternative**: For creating/editing document files (.md, .txt, etc.), use the IDE's built-in Write/Edit tools instead of these MCP file tools.
+
+---
+
 ## Tool Reference
 | Tool | Usage |
 | :--- | :--- |
-| `list_directory` | List project files and directories. |
-| `read_file` | Read file content & **Auto-Decrypt** DS sources. |
-| `write_file` | Write/create source files. |
-| `delete_file` | Delete files or directories. |
-| `edit_file` | Modify existing files (preferred for small changes). Recommended: `replace_text` mode — search and replace by text content, no line numbers needed. Also supports `replace_lines`/`delete_lines`/`insert_lines` line-based operations. One operation per call. |
-| `find_in_file` | Search text or regex in a file, returns matching line numbers with context. Use with `edit_file` line operations for precise line-level editing. |
+| `list_directory` | [drpy-node project only] List project files and directories. |
+| `read_file` | [drpy-node project only] Read file content & **Auto-Decrypt** DS sources. |
+| `write_file` | [drpy-node project code files only] Write/create source files. **NO .md/.txt or other document files!** |
+| `delete_file` | [drpy-node project only] Delete files or directories. |
+| `edit_file` | [drpy-node project code files only] Modify existing files. Recommended: `replace_text` mode — search and replace by text content, no line numbers needed. Also supports `replace_lines`/`delete_lines`/`insert_lines` line-based operations. **NO .md/.txt or other document files!** |
+| `find_in_file` | [drpy-node project only] Search text or regex in a file, returns matching line numbers with context. Use with `edit_file` line operations for precise line-level editing. |
 | `list_sources` | List all spider source files (spider/js & spider/catvod). |
 | `get_routes_info` | Show registered routes and controllers. |
 | `get_drpy_api_list` | Get full drpy-node API list with params and examples. |

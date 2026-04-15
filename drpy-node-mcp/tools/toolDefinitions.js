@@ -45,26 +45,26 @@ export const toolHandlers = {
 export const tools = [
   {
     name: "list_directory",
-    description: "列出项目中的文件和目录。用于探索项目结构。",
+    description: "【drpy-node 专用】列出 drpy-node 项目中的文件和目录，用于探索项目结构。⚠️ 此工具仅限浏览 drpy-node 项目目录，不要用于其他项目的目录操作。",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的目录路径（默认: '.'，即根目录）。",
+          description: "相对于 drpy-node 项目根目录的目录路径（默认: '.'，即根目录）。",
         },
       },
     },
   },
   {
     name: "read_file",
-    description: "读取指定文件的内容。对于 DS 格式的加密 JS 源文件会自动进行解密处理，方便阅读源码。",
+    description: "【drpy-node 专用】读取 drpy-node 项目中指定文件的内容。对 DS 格式加密的 JS 源文件会自动解密。⚠️ 此工具仅限读取 drpy-node 项目文件（如 spider/js/ 爬虫源、config/ 配置等），读取其他项目的文件请使用 IDE 内置的 Read 工具。",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的文件路径（例如: 'spider/js/test.js'）。",
+          description: "相对于 drpy-node 项目根目录的文件路径（例如: 'spider/js/test.js'）。必须是 drpy-node 项目内的路径。",
         },
       },
       required: ["path"],
@@ -72,13 +72,13 @@ export const tools = [
   },
   {
     name: "write_file",
-    description: "写入内容到指定文件。如果父目录不存在会自动创建。常用于保存或修改代码文件。",
+    description: "【drpy-node 专用】写入内容到 drpy-node 项目中的指定文件，常用于保存爬虫源（spider/js/）和修改配置。⚠️ 此工具仅限写入 drpy-node 项目内的代码文件（.js/.json/.css/.html 等）！禁止用于创建 .md/.txt 等文档文件！创建 README、文档、笔记等非项目代码文件请使用 IDE 内置的 Write 工具，绝对不要使用此工具！",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的文件路径。",
+          description: "相对于 drpy-node 项目根目录的文件路径。仅限写入 drpy-node 项目内的代码文件，禁止写入 .md 等文档文件。",
         },
         content: {
           type: "string",
@@ -90,13 +90,13 @@ export const tools = [
   },
   {
     name: "delete_file",
-    description: "删除指定的文件或目录。请谨慎使用。",
+    description: "【drpy-node 专用】删除 drpy-node 项目中指定的文件或目录。⚠️ 此工具仅限操作 drpy-node 项目内的文件，禁止用于删除其他项目的文件。",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的路径。",
+          description: "相对于 drpy-node 项目根目录的路径。仅限 drpy-node 项目内的路径。",
         },
       },
       required: ["path"],
@@ -104,13 +104,13 @@ export const tools = [
   },
   {
     name: "edit_file",
-    description: "修改已有文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。修改已有源文件时优先使用此工具而非 write_file。返回变更的 diff 信息。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。",
+    description: "【drpy-node 专用】修改 drpy-node 项目中已有的代码文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。返回变更的 diff 信息。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。⚠️ 此工具仅限编辑 drpy-node 项目内的代码文件！禁止用于编辑 .md/.txt 等文档文件！编辑文档、README 等请使用 IDE 内置的编辑工具。",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的文件路径。",
+          description: "相对于 drpy-node 项目根目录的文件路径。仅限 drpy-node 项目内的代码文件。",
         },
         operation: {
           type: "string",
@@ -143,13 +143,13 @@ export const tools = [
   },
   {
     name: "find_in_file",
-    description: "在文件中搜索指定文本或正则表达式，返回匹配行的行号、内容及上下文。用于定位要编辑的代码位置，获取精确行号后配合 edit_file 的行号操作（replace_lines/delete_lines）进行精确编辑。",
+    description: "【drpy-node 专用】在 drpy-node 项目文件中搜索指定文本或正则表达式，返回匹配行的行号、内容及上下文。用于定位要编辑的代码位置，获取精确行号后配合 edit_file 的行号操作（replace_lines/delete_lines）进行精确编辑。⚠️ 此工具仅限搜索 drpy-node 项目内的文件。",
     inputSchema: {
       type: "object",
       properties: {
         path: {
           type: "string",
-          description: "相对于项目根目录的文件路径。",
+          description: "相对于 drpy-node 项目根目录的文件路径。仅限 drpy-node 项目内的文件。",
         },
         keyword: {
           type: "string",

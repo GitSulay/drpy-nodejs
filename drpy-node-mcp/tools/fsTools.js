@@ -5,6 +5,20 @@ import { decodeDsSource } from "../utils/dsHelper.js";
 
 const MAX_AFFECTED_LINES = 200;
 
+const BLOCKED_EXTENSIONS = ['.md', '.txt', '.rst', '.adoc', '.doc', '.docx', '.pdf'];
+const BLOCKED_MESSAGE = (ext) =>
+    `此工具禁止操作 ${ext} 文件！drpy-node MCP 文件工具仅用于项目代码文件（.js/.json/.css/.html 等）。` +
+    `创建或编辑文档/README/笔记等文件请使用 IDE 内置的 Write 或 Edit 工具。`;
+
+function checkBlockedExtension(filePath) {
+    const lower = filePath.toLowerCase();
+    for (const ext of BLOCKED_EXTENSIONS) {
+        if (lower.endsWith(ext)) {
+            throw new Error(BLOCKED_MESSAGE(ext));
+        }
+    }
+}
+
 export const list_directory = async (args) => {
     const dirPath = args?.path || ".";
     if (!isSafePath(dirPath)) {
@@ -100,6 +114,7 @@ export const write_file = async (args) => {
     if (!filePath || !isSafePath(filePath)) {
         throw new Error("Invalid path");
     }
+    checkBlockedExtension(filePath);
     await fs.outputFile(resolvePath(filePath), content);
     return {
         content: [
@@ -170,6 +185,8 @@ export const edit_file = async (args) => {
     if (!operation) {
         throw new Error("operation is required");
     }
+
+    checkBlockedExtension(filePath);
 
     const fullPath = resolvePath(filePath);
 
