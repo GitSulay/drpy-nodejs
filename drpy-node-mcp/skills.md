@@ -126,7 +126,7 @@ var rule = {
    - `parse: 1`: returned `url` is still a **webpage/non-direct link**, needs webview sniffing.
    - `jx: 0`: **no parsing needed** (for regular sites or direct links).
    - `jx: 1`: **parsing needed** (only for premium sites like Youku, iQiyi, Tencent Video).
-   - **Example**:
+   - **Example (`js:` string form — input is GLOBAL)**:
      ```javascript
      lazy: `js:
          let html = await request(input);
@@ -142,6 +142,18 @@ var rule = {
          }
          return input;
      `
+     ```
+   - **Example (`async function` form — input is on `this`, MUST destructure)**:
+     ```javascript
+     lazy: async function() {
+         let { input } = this;
+         let html = await request(input);
+         let src = pdfh(html, "iframe&&src");
+         if (src && (src.includes('.m3u8') || src.includes('.mp4'))) {
+             return { parse: 0, url: src, jx: 0 };
+         }
+         return { parse: 1, url: src || input, jx: 0 };
+     }
      ```
 
 ### 6. Spider Source Testing
@@ -179,7 +191,7 @@ var rule = {
     headers: { 'User-Agent': 'MOBILE_UA' },
     class_name: 'Mov&TV', class_url: 'mov&tv', // or async class_parse
     play_parse: true,
-    lazy: async function() { return { parse: 1, url: '...' } }, // or return 'url'
+    lazy: async function() { let { input } = this; return { parse: 1, url: input } },
     一级: '.list li;a&&title;img&&src;.desc&&Text;a&&href',
     二级: '*', // Detail: '*' or { title: '...', ... }
     搜索: '*', // Search: '*' or async function
@@ -198,6 +210,10 @@ Format: `selector;attr` or `selector;attr1;attr2`
 **Syntax**: `&&` (nested), `||` (backup), `:eq(n)` (index), `*` (all).
 
 ### 3. Advanced Patterns
+**⚠️ CRITICAL: Two rule forms have DIFFERENT variable access:**
+- `js:` string: `input`, `HOST`, `MY_URL` are GLOBALS — use directly
+- `async function`: `input`, `HOST`, `MY_URL` are on `this` ONLY — MUST destructure first
+
 **Async Parsing (`一级`/`二级`/`搜索`)**:
 ```javascript
 一级: async function() {

@@ -127,7 +127,7 @@ var rule = {
    - `parse: 1`：表示返回的 `url` 仍然是一个**网页/非直链**，需要客户端继续 Webview 嗅探。
    - `jx: 0`：表示**不需要解析**（通常用于普通网站或直链）。
    - `jx: 1`：表示**需要解析**（专门针对优酷、爱奇艺、腾讯等正版视频网站才开启）。
-   - **示例**:
+   - **示例（`js:` 字符串形式 — input 是全局变量）**:
      ```javascript
      lazy: `js:
          let html = await request(input);
@@ -143,6 +143,18 @@ var rule = {
          }
          return input;
      `
+     ```
+   - **示例（`async function` 形式 — input 在 this 上，必须解构）**:
+     ```javascript
+     lazy: async function() {
+         let { input } = this;
+         let html = await request(input);
+         let src = pdfh(html, "iframe&&src");
+         if (src && (src.includes('.m3u8') || src.includes('.mp4'))) {
+             return { parse: 0, url: src, jx: 0 };
+         }
+         return { parse: 1, url: src || input, jx: 0 };
+     }
      ```
 
 ### 6. 爬虫源测试
@@ -180,7 +192,7 @@ var rule = {
     headers: { 'User-Agent': 'MOBILE_UA' },
     class_name: '电影&电视剧', class_url: 'mov&tv', // 或使用 async class_parse
     play_parse: true,
-    lazy: async function() { return { parse: 1, url: '...' } }, // 或 return 'url'
+    lazy: async function() { let { input } = this; return { parse: 1, url: input } },
     一级: '.list li;a&&title;img&&src;.desc&&Text;a&&href',
     二级: '*', // 详情: '*' 或 { title: '...', ... }
     搜索: '*', // 搜索: '*' 或 async function
@@ -199,6 +211,10 @@ var rule = {
 **语法**：`&&`（嵌套）、`||`（备选）、`:eq(n)`（索引）、`*`（全部）。
 
 ### 3. 高级模式
+**⚠️ 关键：两种规则形式的变量访问方式完全不同：**
+- `js:` 字符串形式：`input`、`HOST`、`MY_URL` 是全局变量，可以直接使用
+- `async function` 形式：`input`、`HOST`、`MY_URL` 只在 `this` 上，必须先解构：`let { input, HOST } = this;`
+
 **异步解析（`一级`/`二级`/`搜索`）**：
 ```javascript
 一级: async function() {

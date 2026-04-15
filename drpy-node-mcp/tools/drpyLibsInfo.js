@@ -100,9 +100,14 @@ export const get_drpy_libs_info = async () => {
         ],
 
         "7. Context Variables (auto-set per rule)": [
-            "input — Current input URL or content (auto-set by the parsing engine for each rule function)",
-            "HOST — Current source host URL (rule.host, auto-set per rule)",
-            "rule — The full rule object of the current spider source",
+            "⚠️ HOW TO ACCESS 'input' AND 'HOST' DEPENDS ON THE RULE FORM:",
+            "  • In 'js:' string rules: input, HOST are injected as GLOBALS — use directly: let html = await request(input);",
+            "  • In async function rules: input, HOST are on 'this' ONLY — MUST destructure first: let { input, HOST, pdfa, pdfh, pd } = this;",
+            "    NEVER use 'input' or 'HOST' directly in async functions — they are NOT global variables there!",
+            "input — Current input URL or content (in js: strings it's global; in async functions it's this.input)",
+            "HOST — Current source host URL (in js: strings it's global; in async functions it's this.HOST)",
+            "rule — The full rule object of the current spider source. In async functions, 'this' IS the rule (via Proxy), so this.host === rule.host, this.title === rule.title, etc.",
+            "MY_URL — Alias for the current input URL (same availability as input)",
             "RKEY — Unique storage key for the current source (auto-generated from rule.title or rule.host, or custom 'key' variable)",
             "module — Empty module object for CommonJS compatibility",
             "exports — Empty exports object for CommonJS compatibility"
@@ -281,12 +286,20 @@ export const get_drpy_libs_info = async () => {
         ],
 
         "20. Async Function Context (this.*)": [
-            "When using async function for rules (一级/二级/搜索/lazy/推荐/预处理), 'this' context provides:",
-            "this.input — Current input URL or HTML content",
-            "this.HOST — Current source host URL",
-            "this.rule — Current rule object",
-            "this.pdfh / this.pd / this.pdfa — Parsing functions bound to context",
-            "All global functions listed above are also accessible directly (not via this)"
+            "When using async function for rules (一级/二级/搜索/lazy/推荐/预处理/class_parse/hostJs),",
+            "the engine calls your function via .apply(thisProxy, args). The Proxy works like this:",
+            "  • get: first checks injectVars (input, HOST, MY_URL, method, etc.), then falls back to rule object",
+            "  • set: writes to BOTH injectVars AND rule (so this.xxx = val updates rule.xxx too)",
+            "  • This means 'this' IS essentially the rule object — e.g. this.host === rule.host, this.title === rule.title",
+            "  • You MUST destructure at function top: let { input, HOST, pdfa, pdfh, pd } = this;",
+            "  • NEVER assume input/HOST are global — they are NOT available as bare identifiers!",
+            "  • All other sandbox functions (request, log, req, etc.) ARE true globals and work directly",
+            "this.input — Current input URL or HTML content (from injectVars)",
+            "this.HOST — Current source host URL (from injectVars or fallback to rule.host)",
+            "this.MY_URL — Alias for current input URL (from injectVars)",
+            "this.host / this.title / this.headers / ... — All rule properties accessible directly via this",
+            "this.pdfh / this.pd / this.pdfa — Parsing functions bound to context (from injectVars)",
+            "this.method — Current method name being executed (e.g. '一级', '二级', 'lazy')"
         ]
     };
     return {
