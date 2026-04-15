@@ -136,6 +136,7 @@ export const promptHandlers = {
             `用 get_spider_template 获取标准代码模板`,
             `根据前面分析结果编写完整 rule 对象`,
             `用 write_file 保存新文件到 spider/js/ 目录。如需修改已有文件，优先用 edit_file（operation: replace_text，按文本搜索替换，无需行号）`,
+            `✅ 操作爬虫源、规则、JS 代码文件时，必须优先使用 MCP 的 write_file/edit_file 而非 IDE 内置工具（因为支持 DS 解密、语法校验等专属能力）`,
             `⚠️ write_file/edit_file 仅限操作 drpy-node 项目内的代码文件（.js/.json 等），禁止写入 .md/.txt 等文档文件！文档请使用 IDE 内置工具！`,
             ``,
             `**第 6 步：验证和测试**`,

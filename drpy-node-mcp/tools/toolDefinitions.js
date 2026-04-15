@@ -58,7 +58,7 @@ export const tools = [
   },
   {
     name: "read_file",
-    description: "【drpy-node 专用】读取 drpy-node 项目中指定文件的内容。对 DS 格式加密的 JS 源文件会自动解密。⚠️ 此工具仅限读取 drpy-node 项目文件（如 spider/js/ 爬虫源、config/ 配置等），读取其他项目的文件请使用 IDE 内置的 Read 工具。",
+    description: "【drpy-node 专用】读取 drpy-node 项目中指定文件的内容。对 DS 格式加密的 JS 源文件会自动解密。✅ 读取爬虫源（spider/js/）、规则文件、配置文件等 drpy-node 项目代码文件时，必须优先使用此工具而非 IDE 内置的 Read 工具，因为本工具支持 DS 源自动解密等专属能力。⚠️ 此工具仅限读取 drpy-node 项目文件，读取其他项目的文件请使用 IDE 内置的 Read 工具。",
     inputSchema: {
       type: "object",
       properties: {
@@ -104,7 +104,7 @@ export const tools = [
   },
   {
     name: "edit_file",
-    description: "【drpy-node 专用】修改 drpy-node 项目中已有的代码文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。返回变更的 diff 信息。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。⚠️ 此工具仅限编辑 drpy-node 项目内的代码文件！禁止用于编辑 .md/.txt 等文档文件！编辑文档、README 等请使用 IDE 内置的编辑工具。",
+    description: "【drpy-node 专用】修改 drpy-node 项目中已有的代码文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。返回变更的 diff 信息。✅ 编辑爬虫源、规则文件、JS 代码等 drpy-node 项目代码文件时，必须优先使用此工具而非 IDE 内置的 Edit 工具，因为本工具支持 JS 语法校验、自动回滚等专属能力。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。⚠️ 此工具仅限编辑 drpy-node 项目内的代码文件！禁止用于编辑 .md/.txt 等文档文件！编辑文档、README 等请使用 IDE 内置的编辑工具。",
     inputSchema: {
       type: "object",
       properties: {

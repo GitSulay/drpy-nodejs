@@ -260,13 +260,14 @@ lazy: async function() { return { parse: 0, url: 'novel://' + JSON.stringify({ti
 以下 6 个文件工具（`list_directory`、`read_file`、`write_file`、`delete_file`、`edit_file`、`find_in_file`）**仅限操作 drpy-node 项目内的文件**，具有严格的范围限制：
 
 1. **路径限制**：所有路径参数都是相对于 drpy-node 项目根目录的相对路径，无法访问项目外的文件。
-2. **文件类型限制**：`write_file`、`edit_file`、`delete_file` **禁止操作 `.md`、`.txt`、`.rst`、`.doc` 等文档文件**。代码层面会直接拦截并报错。
-3. **正确用途**：这些工具仅用于操作 drpy-node 项目的代码文件，如爬虫源（`spider/js/*.js`）、配置（`config/*.json`）等。
-4. **禁止用途**：
+2. **优先使用（重要）**：当需要读写 drpy-node 项目中的**爬虫源、规则、JS 代码文件**（如 `spider/js/*.js`、`spider/catvod/*.js`、`config/*.json` 等）时，**必须优先使用** MCP 提供的 `read_file`、`write_file`、`edit_file` 等工具，而**不要使用** IDE 内置的 Read/Write/Edit 工具。因为 MCP 工具具备 DS 源自动解密、JS 语法校验、路径安全校验等内置能力，IDE 工具无法提供这些功能。
+3. **文件类型限制**：`write_file`、`edit_file`、`delete_file` **禁止操作 `.md`、`.txt`、`.rst`、`.doc` 等文档文件**。代码层面会直接拦截并报错。
+4. **正确用途**：这些工具仅用于操作 drpy-node 项目的代码文件，如爬虫源（`spider/js/*.js`）、配置（`config/*.json`）等。
+5. **禁止用途**：
    - ❌ 创建或编辑 README.md、CHANGELOG.md 等文档文件
    - ❌ 创建或编辑笔记、说明文件等 .txt 文件
    - ❌ 操作 drpy-node 项目以外的任何文件
-5. **替代方案**：如需创建/编辑文档文件（.md/.txt 等），请使用 IDE 内置的 Write/Edit 工具，不要使用本 MCP 的文件工具。
+6. **替代方案**：如需创建/编辑文档文件（.md/.txt 等），请使用 IDE 内置的 Write/Edit 工具，不要使用本 MCP 的文件工具。
 
 ---
 
