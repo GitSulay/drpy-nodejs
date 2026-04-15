@@ -51,7 +51,6 @@ jobs:
           path: drpy-node-mcp/drpy-node-mcp.mcpb
 
       - name: Create Release and Upload MCPB
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: mcpb-v${{ steps.get-tag.outputs.tag }}
