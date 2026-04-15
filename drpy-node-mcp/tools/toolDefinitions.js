@@ -159,7 +159,7 @@ export const tools = [
           type: "boolean",
           description: "是否将 keyword 作为正则表达式搜索。默认 false（纯文本搜索）。",
         },
-        context: {
+        surrounding_lines: {
           type: "number",
           description: "匹配行前后显示的上下文行数。默认 2。",
         },

@@ -358,7 +358,7 @@ export const find_in_file = async (args) => {
     const filePath = args?.path;
     const keyword = args?.keyword;
     const useRegex = args?.regex || false;
-    const contextLines = args?.context ?? 2;
+    const contextLines = args?.surrounding_lines ?? 2;
     const maxMatches = args?.max_matches ?? 20;
 
     if (!filePath || !isSafePath(filePath)) {
