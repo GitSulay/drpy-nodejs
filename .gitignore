@@ -164,3 +164,6 @@ dist
 /spider/catvod/mtv60w[差].js
 /drpy-node-bundle/jx/_30wmv.js
 /.git-token
+
+# mcpb
+drpy-node-mcp/*.mcpb
