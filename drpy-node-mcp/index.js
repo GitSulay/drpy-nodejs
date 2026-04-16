@@ -51,8 +51,15 @@ function checkBearerToken(req) {
 }
 
 function sendAuthError(res) {
-  res.writeHead(401, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ error: "Unauthorized: invalid or missing Bearer token" }));
+  res.writeHead(401, {
+    "Content-Type": "application/json",
+    "WWW-Authenticate": 'Bearer realm="MCP Server"'
+  });
+  res.end(JSON.stringify({
+    jsonrpc: "2.0",
+    error: { code: -32001, message: "Authentication failed: MCP_TOKEN is configured on the server. Client must send Authorization: Bearer <MCP_TOKEN> header." },
+    id: null
+  }));
 }
 
 function setupServerHandlers(server) {
@@ -170,7 +177,12 @@ async function runServer() {
       const auth = request.headers["authorization"] || "";
       if (!auth.startsWith("Bearer ") || auth.slice(7).trim() !== token) {
         reply.code(401);
-        reply.send({ error: "Unauthorized: invalid or missing Bearer token" });
+        reply.header("WWW-Authenticate", 'Bearer realm="MCP Server"');
+        reply.send({
+          jsonrpc: "2.0",
+          error: { code: -32001, message: "Authentication failed: MCP_TOKEN is configured on the server. Client must send Authorization: Bearer <MCP_TOKEN> header." },
+          id: null
+        });
         return;
       }
     });
