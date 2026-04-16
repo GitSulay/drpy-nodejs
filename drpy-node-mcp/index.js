@@ -109,13 +109,6 @@ async function runServer() {
     await server.connect(transport);
     console.error("Drpy Node MCP Server running on stdio");
   } else if (mode === 'sse') {
-    const mcpToken = getMcpToken();
-    if (mcpToken) {
-      console.log("SSE mode: Bearer token authentication ENABLED");
-    } else {
-      console.log("SSE mode: No MCP_TOKEN configured, authentication DISABLED");
-    }
-
     const transports = new Map();
 
     const httpServer = http.createServer(async (req, res) => {
@@ -130,7 +123,7 @@ async function runServer() {
         return;
       }
 
-      if (mcpToken && !checkBearerToken(req)) {
+      if (!checkBearerToken(req)) {
         sendAuthError(res);
         return;
       }
@@ -168,26 +161,19 @@ async function runServer() {
       console.log(`Drpy Node MCP Server (SSE) running on http://localhost:${port}/sse`);
     });
   } else if (mode === 'http') {
-    const mcpToken = getMcpToken();
-    if (mcpToken) {
-      console.log("StreamableHTTP mode: Bearer token authentication ENABLED");
-    } else {
-      console.log("StreamableHTTP mode: No MCP_TOKEN configured, authentication DISABLED");
-    }
-
     const fastify = Fastify({ logger: true });
     await fastify.register(cors, { origin: true });
 
-    if (mcpToken) {
-      fastify.addHook('onRequest', async (request, reply) => {
-        const auth = request.headers["authorization"] || "";
-        if (!auth.startsWith("Bearer ") || auth.slice(7).trim() !== mcpToken) {
-          reply.code(401);
-          reply.send({ error: "Unauthorized: invalid or missing Bearer token" });
-          return;
-        }
-      });
-    }
+    fastify.addHook('onRequest', async (request, reply) => {
+      const token = getMcpToken();
+      if (!token) return;
+      const auth = request.headers["authorization"] || "";
+      if (!auth.startsWith("Bearer ") || auth.slice(7).trim() !== token) {
+        reply.code(401);
+        reply.send({ error: "Unauthorized: invalid or missing Bearer token" });
+        return;
+      }
+    });
 
     const transports = new Map();
 
