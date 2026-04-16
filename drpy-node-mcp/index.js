@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import http from "node:http";
+import fs from "fs-extra";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
@@ -15,6 +16,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { prompts, promptHandlers } from "./tools/prompts.js";
 import { tools, toolHandlers } from "./tools/toolDefinitions.js";
+import { resolvePath } from "./utils/pathHelper.js";
 
 const serverInfo = {
   name: "drpy-node-mcp",
@@ -27,6 +29,31 @@ const serverCapabilities = {
     prompts: {},
   },
 };
+
+function getMcpToken() {
+  if (process.env.MCP_TOKEN) return process.env.MCP_TOKEN;
+  try {
+    const configPath = resolvePath("config/env.json");
+    if (fs.pathExistsSync(configPath)) {
+      const config = JSON.parse(fs.readFileSync(configPath, "utf-8"));
+      return config.MCP_TOKEN || "";
+    }
+  } catch (e) {}
+  return "";
+}
+
+function checkBearerToken(req) {
+  const token = getMcpToken();
+  if (!token) return true;
+  const auth = req.headers["authorization"] || "";
+  if (auth.startsWith("Bearer ") && auth.slice(7).trim() === token) return true;
+  return false;
+}
+
+function sendAuthError(res) {
+  res.writeHead(401, { "Content-Type": "application/json" });
+  res.end(JSON.stringify({ error: "Unauthorized: invalid or missing Bearer token" }));
+}
 
 function setupServerHandlers(server) {
   server.setRequestHandler(ListToolsRequestSchema, async () => {
@@ -82,6 +109,13 @@ async function runServer() {
     await server.connect(transport);
     console.error("Drpy Node MCP Server running on stdio");
   } else if (mode === 'sse') {
+    const mcpToken = getMcpToken();
+    if (mcpToken) {
+      console.log("SSE mode: Bearer token authentication ENABLED");
+    } else {
+      console.log("SSE mode: No MCP_TOKEN configured, authentication DISABLED");
+    }
+
     const transports = new Map();
 
     const httpServer = http.createServer(async (req, res) => {
@@ -93,6 +127,11 @@ async function runServer() {
 
       if (req.method === "OPTIONS") {
         res.writeHead(204).end();
+        return;
+      }
+
+      if (mcpToken && !checkBearerToken(req)) {
+        sendAuthError(res);
         return;
       }
 
@@ -129,8 +168,26 @@ async function runServer() {
       console.log(`Drpy Node MCP Server (SSE) running on http://localhost:${port}/sse`);
     });
   } else if (mode === 'http') {
+    const mcpToken = getMcpToken();
+    if (mcpToken) {
+      console.log("StreamableHTTP mode: Bearer token authentication ENABLED");
+    } else {
+      console.log("StreamableHTTP mode: No MCP_TOKEN configured, authentication DISABLED");
+    }
+
     const fastify = Fastify({ logger: true });
     await fastify.register(cors, { origin: true });
+
+    if (mcpToken) {
+      fastify.addHook('onRequest', async (request, reply) => {
+        const auth = request.headers["authorization"] || "";
+        if (!auth.startsWith("Bearer ") || auth.slice(7).trim() !== mcpToken) {
+          reply.code(401);
+          reply.send({ error: "Unauthorized: invalid or missing Bearer token" });
+          return;
+        }
+      });
+    }
 
     const transports = new Map();
 
