@@ -509,18 +509,215 @@ export const validate_spider = async (args) => {
              code = await decodeDsSource(code);
         }
         const sandbox = {
-            console: { log: () => {} }, // Mock console
-            require: () => {}, // Disable require
+            console: { log: () => {}, error: () => {}, warn: () => {}, info: () => {} },
+            require: () => ({}),
+            module: { exports: {} },
+            exports: {},
+            Buffer,
+            WebAssembly: {},
+            setTimeout, setInterval, clearTimeout, clearInterval,
+            TextEncoder, TextDecoder,
+            performance: { now: () => 0 },
+            WebSocket: function() {},
+            WebSocketServer: function() {},
+            URL, URLSearchParams,
+            process: { env: {}, cwd: () => '' },
+            JSON, Math, Date, Array, String, RegExp, Object, Number, Boolean, Error, TypeError, RangeError, SyntaxError, Promise, Map, Set, WeakMap, WeakSet, Symbol, Proxy, Reflect, Intl, BigInt,
+            parseInt, parseFloat, isNaN, isFinite, NaN, Infinity, undefined, eval, encodeURIComponent, decodeURIComponent, encodeURI, decodeURI, escape, unescape, btoa, atob,
         };
+        const noop = () => {};
+        const noopAsync = async () => '';
+        const noopReturn = (v) => v;
+        Object.assign(sandbox, {
+            MOBILE_UA: 'Mozilla/5.0 (Linux; Android 11; Pixel 5) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/90.0.4430.91 Mobile Safari/537.36',
+            PC_UA: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/95.0.4638.54 Safari/537.36',
+            UA: 'Mozilla/5.0',
+            UC_UA: 'Mozilla/5.0 (Linux; U; Android 9; zh-CN; MI 9 Build/PKQ1.181121.001) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/57.0.2987.108 UCBrowser/12.5.5.1035 Mobile Safari/537.36',
+            IOS_UA: 'Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/13.0.3 Mobile/15E148 Safari/604.1',
+            DICT: 'abcdefghijklmnopqrstuvwxyz0123456789',
+            RULE_CK: 'cookie',
+            CATE_EXCLUDE: '首页|留言|APP|下载|资讯|新闻|动态',
+            TAB_EXCLUDE: '猜你|喜欢|下载|剧情|榜|评论',
+            OCR_RETRY: 3,
+            OCR_API: 'https://api.nn.ci/ocr/b64/text',
+            nodata: {},
+            SPECIAL_URL: /^(ftp|magnet|thunder|ws):/,
+            NOVEL_DIR: '',
+            rule: {},
+            RKEY: 'validate',
+            input: '',
+            HOST: '',
+            MY_URL: '',
+            request: noopAsync,
+            post: noopAsync,
+            fetch: noopAsync,
+            req: noopAsync,
+            reqs: noopAsync,
+            getHtml: noopAsync,
+            getCode: noopAsync,
+            checkHtml: async (h) => h,
+            reqCookie: async () => ({ cookie: '', html: '' }),
+            verifyCode: noopAsync,
+            cachedRequest: noopAsync,
+            batchFetch: async () => [],
+            batchExecute: async () => [],
+            XMLHttpRequest: function() { return { open: noop, send: noop, setRequestHeader: noop }; },
+            responseBase64: '',
+            pdfh: () => '',
+            pd: noopReturn,
+            pdfa: () => [],
+            jsp: () => ({ pdfh: () => '', pd: noopReturn, pdfa: () => [], pdfl: () => [], pq: noopReturn }),
+            jsoup: function() { return { pdfh: () => '', pd: noopReturn, pdfa: () => [] }; },
+            pdfl: () => [],
+            pq: noopReturn,
+            pjfh: noopReturn,
+            pj: noopReturn,
+            pjfa: () => [],
+            jsonpath: { query: () => [] },
+            executeParse: noopReturn,
+            cheerio: { load: () => ({ text: noop, html: noopReturn, find: noopReturn, attr: noopReturn, each: noop }) },
+            base64Encode: noopReturn,
+            base64Decode: noopReturn,
+            md5: noopReturn,
+            md5X: noopReturn,
+            aes: noopReturn,
+            aesX: noopReturn,
+            des: noopReturn,
+            desX: noopReturn,
+            rsa: noopReturn,
+            rsaX: noopReturn,
+            rc4Encrypt: noopReturn,
+            rc4Decrypt: noopReturn,
+            rc4: { encrypt: noopReturn, decrypt: noopReturn },
+            rc4_decode: noopReturn,
+            CryptoJS: {},
+            getCryptoJS: () => ({}),
+            JSEncrypt: function() {},
+            NODERSA: function() {},
+            forge: {},
+            gzip: noopReturn,
+            ungzip: noopReturn,
+            pako: {},
+            zlib: {},
+            encodeStr: noopReturn,
+            decodeStr: noopReturn,
+            gbkTool: {},
+            uint8ArrayToBase64: noopReturn,
+            Utf8ArrayToStr: noopReturn,
+            urlencode: noopReturn,
+            encodeUrl: noopReturn,
+            iconv: {},
+            setItem: noop,
+            getItem: noopReturn,
+            clearItem: noop,
+            local: { set: noop, get: noopReturn, delete: noop },
+            COOKIE: { get: noopReturn, set: noop },
+            urljoin: noopReturn,
+            urljoin2: noopReturn,
+            joinUrl: noopReturn,
+            getHome: noopReturn,
+            buildUrl: noopReturn,
+            getQuery: noopReturn,
+            parseQueryString: noopReturn,
+            buildQueryString: noopReturn,
+            objectToQueryString: noopReturn,
+            encodeIfContainsSpecialChars: noopReturn,
+            urlDeal: noopReturn,
+            tellIsJx: noopReturn,
+            pathLib: path,
+            qs: { parse: noopReturn, stringify: noopReturn },
+            randomUa: { generateUa: () => 'Mozilla/5.0' },
+            matchesAll: () => [],
+            cut: noopReturn,
+            strExtract: noopReturn,
+            stringify: (o) => JSON.stringify(o),
+            dealJson: noopReturn,
+            lrcToSrt: noopReturn,
+            naturalSort: noopReturn,
+            JSON5: { parse: noopReturn, stringify: noopReturn },
+            JSONbig: { parse: noopReturn, stringify: noopReturn },
+            JsonBig: { parse: noopReturn, stringify: noopReturn },
+            setResult: noopReturn,
+            setHomeResult: noopReturn,
+            setResult2: noopReturn,
+            fixAdM3u8Ai: noopAsync,
+            forceOrder: noopReturn,
+            keysToLowerCase: noopReturn,
+            getOriginalJs: noopReturn,
+            vodDeal: {},
+            processImage: noop,
+            jsEncoder: {},
+            jsDecoder: {},
+            jinja: { render: noopReturn },
+            template: { render: noopReturn },
+            log: noop,
+            print: noop,
+            randStr: noopReturn,
+            toBeijingTime: noopReturn,
+            computeHash: noopReturn,
+            deepCopy: noopReturn,
+            sleep: noopAsync,
+            sleepSync: noop,
+            createBasicAuthHeaders: noopReturn,
+            get_size: noopAsync,
+            getContentType: noopReturn,
+            getMimeType: noopReturn,
+            getParsesDict: noopReturn,
+            getFirstLetter: noopReturn,
+            utils: {},
+            misc: {},
+            $: noopReturn,
+            $js: noopReturn,
+            runMain: noopReturn,
+            AIS: {},
+            OcrApi: { classification: noopAsync },
+            simplecc: { t2s: noopReturn, s2t: noopReturn },
+            DataBase: function() {},
+            database: {},
+            CryptoJSW: {},
+            hlsParser: {},
+            RSA: {},
+            jsonToCookie: noopReturn,
+            cookieToJson: noopReturn,
+            ENV: {},
+            _ENV: {},
+            axios: { get: noopAsync, post: noopAsync },
+            axiosX: noopAsync,
+            Quark: {},
+            Baidu: {}, Baidu2: {},
+            UC: {},
+            Ali: {},
+            Cloud: {},
+            Yun: {},
+            Pan: {},
+            Xun: {},
+            createWebDAVClient: noopReturn,
+            createFTPClient: noopReturn,
+            js2Proxy: noopReturn,
+            JSProxyStream: function() {},
+            JSFile: function() {},
+            getProxyUrl: noopReturn,
+            hexToString: noopReturn,
+            stringToHex: noopReturn,
+            enBytes2Str: noopReturn,
+            str2EnBytes: noopReturn,
+            gdb64Decode: noopReturn,
+            gdb64Encode: noopReturn,
+            compressJs: noopReturn,
+            decompressJs: noopReturn,
+            decodeBase64Gzip: noopReturn,
+            sha1: noopReturn,
+            sha256: noopReturn,
+            sha512: noopReturn,
+            minizlib: {},
+        });
         vm.createContext(sandbox);
-        // Execute code
         new vm.Script(code).runInContext(sandbox);
         
         if (!sandbox.rule) {
             return { isError: true, content: [{ type: "text", text: "Missing 'rule' object in spider file." }] };
         }
         
-        // Basic validation of rule object
         const required = ['title', 'host', 'url'];
         const missing = required.filter(k => !sandbox.rule[k]);
         
@@ -548,5 +745,55 @@ export const check_syntax = async (args) => {
         return { content: [{ type: "text", text: "Syntax OK" }] };
     } catch (e) {
         return { isError: true, content: [{ type: "text", text: `Syntax Error: ${e.message}\n${e.stack}` }] };
+    }
+};
+
+const RULE_SUMMARY_KEYS = [
+    'title', 'author', '类型', 'host', 'url', 'homeUrl', 'searchUrl',
+    'searchable', 'quickSearch', 'filterable', 'headers', 'timeout',
+    'class_name', 'class_url', 'class_parse', 'filter', 'filter_url',
+    'play_parse', 'lazy', 'limit', 'double', '推荐', '一级', '二级', '搜索',
+    'hostJs', '预处理', '模板', '模板修改',
+];
+
+let drpySGetRuleObject;
+
+async function getRuleObjectFromEngine(filePath) {
+    if (!drpySGetRuleObject) {
+        const mod = await import("file://" + path.join(PROJECT_ROOT, "libs/drpyS.js"));
+        drpySGetRuleObject = mod.getRuleObject;
+    }
+    const absPath = resolvePath(filePath);
+    return await drpySGetRuleObject(absPath, {}, true);
+}
+
+export const get_resolved_rule = async (args) => {
+    const filePath = args?.path;
+    if (!filePath || !isSafePath(filePath)) {
+        return { isError: true, content: [{ type: "text", text: "Invalid path" }] };
+    }
+    try {
+        const rule = await getRuleObjectFromEngine(filePath);
+        if (!rule || !rule.title) {
+            return { isError: true, content: [{ type: "text", text: "No valid rule object found." }] };
+        }
+        const summary = {};
+        for (const key of RULE_SUMMARY_KEYS) {
+            if (rule[key] !== undefined) {
+                summary[key] = rule[key];
+            }
+        }
+        const extraKeys = Object.keys(rule).filter(k => !RULE_SUMMARY_KEYS.includes(k) && typeof rule[k] !== 'function');
+        if (extraKeys.length > 0) {
+            summary['_extra_keys'] = extraKeys;
+        }
+        return {
+            content: [{
+                type: "text",
+                text: JSON.stringify(summary, (key, val) => (typeof val === 'function') ? `[Function: ${val.name || 'anonymous'}]` : val, 2)
+            }]
+        };
+    } catch (e) {
+        return { isError: true, content: [{ type: "text", text: `Error: ${e.message}` }] };
     }
 };

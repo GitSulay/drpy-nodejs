@@ -757,7 +757,7 @@ async function initParse(rule, env, vm, context) {
 
     rule.类型 = rule.类型 || '影视'; // 影视|听书|漫画|小说
     rule.url = rule.url || '';
-    rule.double = rule.double || false;
+    rule.double = rule.hasOwnProperty('double') ? rule.double : false;
     rule.homeUrl = rule.homeUrl || '';
     rule.detailUrl = rule.detailUrl || '';
     rule.searchUrl = rule.searchUrl || '';

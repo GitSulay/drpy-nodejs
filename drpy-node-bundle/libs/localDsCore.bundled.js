@@ -377700,7 +377700,7 @@ async function homeParseAfter(d, _type, hikerListCol, hikerClassListCol, mergeLi
 		d.mergeList = mergeList;
 	}
 	const { classes, filters, cate_exclude, home_flag } = injectVars;
-	if (!Array.isArray(d.class)) d.class = classes;
+	if (!Array.isArray(d.class) || d.class.length === 0) d.class = classes;
 	if (!d.filters) d.filters = filters;
 	if (!d.list) d.list = [];
 	if (!d.type_flag && home_flag) d.type_flag = home_flag;
@@ -386511,7 +386511,7 @@ async function initParse(rule, env, vm, context) {
 	rule.tab_exclude = rule_tab_excludes.join("|");
 	rule.类型 = rule.类型 || "影视";
 	rule.url = rule.url || "";
-	rule.double = rule.double || false;
+	rule.double = rule.hasOwnProperty("double") ? rule.double : false;
 	rule.homeUrl = rule.homeUrl || "";
 	rule.detailUrl = rule.detailUrl || "";
 	rule.searchUrl = rule.searchUrl || "";

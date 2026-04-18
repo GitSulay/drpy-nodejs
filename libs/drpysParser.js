@@ -448,7 +448,8 @@ export async function homeParseAfter(d, _type, hikerListCol, hikerClassListCol, 
         cate_exclude,
         home_flag,
     } = injectVars;
-    if (!Array.isArray(d.class)) {
+    // 根修复：字符串型 class_parse 失败时常返回 {class: []}，这里也要回退静态分类
+    if (!Array.isArray(d.class) || d.class.length === 0) {
         d.class = classes;
     }
     if (!d.filters) {

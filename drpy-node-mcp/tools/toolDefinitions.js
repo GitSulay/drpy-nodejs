@@ -29,6 +29,7 @@ export const toolHandlers = {
     validate_spider: spiderTools.validate_spider,
     extract_website_filter: spiderTools.extract_website_filter,
     check_syntax: spiderTools.check_syntax,
+    get_resolved_rule: spiderTools.get_resolved_rule,
     extract_iframe_src: spiderTools.extract_iframe_src,
 
     get_drpy_api_list: apiTools.get_drpy_api_list,
@@ -402,6 +403,20 @@ export const tools = [
         path: {
           type: "string",
           description: "相对于项目根目录的 JS 文件路径。",
+        },
+      },
+      required: ["path"],
+    },
+  },
+  {
+    name: "get_resolved_rule",
+    description: "获取 drpy 源在模板继承处理后的最终 rule 摘要，便于查看 class_parse、double、url、searchUrl 等关键字段的最终值。",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: {
+          type: "string",
+          description: "相对于项目根目录的爬虫文件路径（例如 'spider/js/test.js'）。",
         },
       },
       required: ["path"],
