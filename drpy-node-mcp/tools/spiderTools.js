@@ -7,6 +7,7 @@ import { exec } from "child_process";
 import util from "util";
 import path from "path";
 import vm from "vm";
+import { fileURLToPath } from "url";
 
 const execPromise = util.promisify(exec);
 
@@ -93,7 +94,7 @@ export const analyze_website_structure = async (args) => {
 export const get_claw_ds_skill = async (args = {}) => {
     const lang = (args && args.lang) || 'en';
     const fileName = lang === 'zh' ? 'skills-zh.md' : 'skills.md';
-    const filePath = path.join(path.dirname(new URL(import.meta.url).pathname), '..', fileName);
+    const filePath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', fileName);
     try {
         const skillContent = await fs.readFile(filePath, 'utf-8');
         return {
