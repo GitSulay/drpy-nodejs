@@ -183,6 +183,8 @@ var rule = {
    - `jx: 1`：需要外部解析
    - 不要把 `parse:1` 一概判成错
    - 要区分直链和站外解析链接
+   - **重要 fallback 约束**：`||` 应优先用于同一 selector 下的属性备选，例如 `img&&data-original||src` 或 `a&&data-original||src`
+   - **不要写** `img&&data-original||img&&src` 这种完整双规则 fallback，除非已确认 parser 明确支持
 
 ### 爬虫源测试
 - 优先使用 `test_spider_interface` 做单接口测试

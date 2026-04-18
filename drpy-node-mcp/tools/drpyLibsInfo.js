@@ -34,7 +34,8 @@ export const get_drpy_libs_info = async () => {
         "4. Rule String Syntax": [
             "Selector rule format: 列表;标题;图片;描述;链接;详情",
             "Use && for nested extraction: 'a&&title', '.lazyload&&data-original'",
-            "Use || for fallback: 'img&&data-original||img&&src'",
+            "Use || for fallback on the SAME selector's attributes: 'img&&data-original||src' or 'a&&data-original||src'",
+            "Do NOT write full-rule fallback like 'img&&data-original||img&&src' unless engine/parser explicitly supports it",
             "Use :eq(n) for index selection",
             "pdfa mode only accepts pure CSS selector, not semicolon-separated multi-part rule"
         ],

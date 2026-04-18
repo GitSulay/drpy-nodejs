@@ -27,8 +27,8 @@ var rule = {
     class_name: '电影&电视剧&综艺&动漫&短剧',
     class_url: '1&2&3&4&23',
     class_parse: '',
-    一级: '.module-items&&.module-poster-item.module-item;.module-poster-item-title&&Text;img&&data-original||img&&src;.module-item-note&&Text;a&&href',
-    搜索: '.module-card-item.module-item;strong&&Text;img&&data-original||img&&src;.module-item-note&&Text;a&&href;.module-info-item-content:eq(1)&&Text',
+    一级: '.module-items&&.module-poster-item.module-item;.module-poster-item-title&&Text;img&&data-original||src;.module-item-note&&Text;a&&href',
+    搜索: '.module-card-item.module-item;strong&&Text;img&&data-original||src;.module-item-note&&Text;a&&href;.module-info-item-content:eq(1)&&Text',
     play_parse: true,
     lazy: async function () {
         let { input } = this;

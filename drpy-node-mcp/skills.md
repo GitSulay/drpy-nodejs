@@ -182,6 +182,8 @@ var rule = {
    - `jx: 1`: **external parser needed**.
    - Do not assume `parse:1` is always wrong.
    - Distinguish direct media links from parser URLs.
+   - **Important fallback rule**: `||` should be used for attribute fallback on the SAME selector, e.g. `img&&data-original||src` or `a&&data-original||src`.
+   - **Do NOT write** full-rule fallback like `img&&data-original||img&&src` unless parser support is explicitly confirmed.
 
 ### Spider Source Testing
 **Test single interface (`test_spider_interface`)** and **Automated full-flow evaluation (`evaluate_spider_source`)** remain the preferred validation methods.
