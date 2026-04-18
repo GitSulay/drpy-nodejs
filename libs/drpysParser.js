@@ -478,7 +478,7 @@ export async function homeVodParse(rule) {
     return createParserContext(url, rule, {
         TYPE: 'home',
         input: url,
-        double: rule.double,
+        double: rule.hasOwnProperty('double') ? rule.double : false,
     });
 }
 
