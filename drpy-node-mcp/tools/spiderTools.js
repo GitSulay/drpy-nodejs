@@ -94,21 +94,32 @@ export const analyze_website_structure = async (args) => {
 export const get_claw_ds_skill = async (args = {}) => {
     const lang = (args && args.lang) || 'en';
     const fileName = lang === 'zh' ? 'skills-zh.md' : 'skills.md';
-    const filePath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', fileName);
-    try {
-        const skillContent = await fs.readFile(filePath, 'utf-8');
-        return {
-            content: [{
-                type: "text",
-                text: skillContent
-            }]
-        };
-    } catch (e) {
+    const thisDir = path.dirname(fileURLToPath(import.meta.url));
+    const candidates = [
+        path.join(thisDir, fileName),
+        path.join(thisDir, '..', fileName),
+    ];
+    let skillContent = null;
+    for (const p of candidates) {
+        try {
+            if (await fs.pathExists(p)) {
+                skillContent = await fs.readFile(p, 'utf-8');
+                break;
+            }
+        } catch (e) { }
+    }
+    if (!skillContent) {
         return {
             isError: true,
-            content: [{ type: "text", text: `Failed to read ${fileName}: ${e.message}` }]
+            content: [{ type: "text", text: `Failed to read ${fileName}: not found in [${candidates.join(', ')}]` }]
         };
     }
+    return {
+        content: [{
+            type: "text",
+            text: skillContent
+        }]
+    };
 };
 
 export const get_routes_info = async () => {
