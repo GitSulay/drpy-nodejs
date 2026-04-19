@@ -1,4 +1,5 @@
 import fs from "fs-extra";
+import path from "path";
 import vm from "vm";
 import { resolvePath, isSafePath } from "../utils/pathHelper.js";
 import { decodeDsSource } from "../utils/dsHelper.js";
@@ -115,12 +116,57 @@ export const write_file = async (args) => {
         throw new Error("Invalid path");
     }
     checkBlockedExtension(filePath);
-    await fs.outputFile(resolvePath(filePath), content);
+    const fullPath = resolvePath(filePath);
+    const existed = await fs.pathExists(fullPath);
+    const beforeStat = existed ? await fs.stat(fullPath) : null;
+    await fs.outputFile(fullPath, content);
+    const writtenContent = await fs.readFile(fullPath, "utf-8");
+    const afterStat = await fs.stat(fullPath);
+
+    if (writtenContent !== content) {
+        return {
+            isError: true,
+            content: [
+                {
+                    type: "text",
+                    text: JSON.stringify({
+                        error: "WRITE_VERIFICATION_FAILED",
+                        message: "write_file verification failed! File content after write does not match expected content.",
+                        file: filePath,
+                        absolutePath: fullPath,
+                        expectedLength: content?.length || 0,
+                        actualLength: writtenContent.length,
+                        suggestion: "Please re-read the file and retry. This prevents false success reports when the final file content is inconsistent.",
+                    }, null, 2),
+                },
+            ],
+        };
+    }
+
+    const result = {
+        file: filePath,
+        absolutePath: fullPath,
+        operation: existed ? "overwrite_file" : "create_file",
+        writeVerification: {
+            passed: true,
+            expectedLength: content?.length || 0,
+            actualLength: writtenContent.length,
+            sizeBefore: beforeStat ? beforeStat.size : 0,
+            sizeAfter: afterStat.size,
+            mtimeBefore: beforeStat ? beforeStat.mtime.toISOString() : null,
+            mtimeAfter: afterStat.mtime.toISOString(),
+        },
+        humanSummary: {
+            success: true,
+            message: `${existed ? 'Overwrote' : 'Created'} ${filePath}. Verified write-back succeeded.`,
+        },
+    };
+
     return {
         content: [
             {
                 type: "text",
-                text: `Successfully wrote to ${filePath}`,
+                text: JSON.stringify(result, null, 2),
             },
         ],
     };
@@ -196,7 +242,9 @@ export const edit_file = async (args) => {
 
     let content = await fs.readFile(fullPath, "utf-8");
     const originalContent = content;
+    const originalStat = await fs.stat(fullPath);
     let summary = "";
+    let operationMeta = {};
 
     if (operation === "replace_text") {
         const { search, replacement } = args;
@@ -280,8 +328,19 @@ export const edit_file = async (args) => {
             );
         }
         lines.splice(start_line, 0, ...newLines);
+        content = lines.join("\n");
         const insertPos = start_line === 0 ? "at beginning" : `after line ${start_line}`;
         summary = `Inserted ${newLines.length} line(s) ${insertPos}`;
+        operationMeta = {
+            insert_mode: start_line === 0 ? "at_beginning" : "after_line",
+            anchor_line: start_line,
+            inserted_line_count: newLines.length,
+            inserted_lines_preview: newLines.slice(0, 10),
+            actual_inserted_range: {
+                start_line: start_line + 1,
+                end_line: start_line + newLines.length,
+            },
+        };
     } else {
         throw new Error(`Unknown operation: ${operation}`);
     }
@@ -311,6 +370,28 @@ export const edit_file = async (args) => {
 
     await fs.writeFile(fullPath, content, "utf-8");
 
+    const writtenContent = await fs.readFile(fullPath, "utf-8");
+    const writtenStat = await fs.stat(fullPath);
+    if (writtenContent !== content) {
+        return {
+            isError: true,
+            content: [
+                {
+                    type: "text",
+                    text: JSON.stringify({
+                        error: "WRITE_VERIFICATION_FAILED",
+                        message: "Edit write verification failed! File content after write does not match expected content.",
+                        file: filePath,
+                        operation: summary,
+                        expectedLength: content.length,
+                        actualLength: writtenContent.length,
+                        suggestion: "Please re-read the file and retry. This prevents false success reports when the final file content is inconsistent.",
+                    }, null, 2),
+                },
+            ],
+        };
+    }
+
     const diffLines = [];
     const origLines = originalContent.split("\n");
     const newLines = content.split("\n");
@@ -335,10 +416,29 @@ export const edit_file = async (args) => {
 
     const result = {
         file: filePath,
+        absolutePath: fullPath,
         operation: summary,
         changes: diffLines.length,
         diff: diffSummary,
+        writeVerification: {
+            passed: true,
+            expectedLength: content.length,
+            actualLength: writtenContent.length,
+            sizeBefore: originalStat.size,
+            sizeAfter: writtenStat.size,
+            mtimeBefore: originalStat.mtime.toISOString(),
+            mtimeAfter: writtenStat.mtime.toISOString(),
+        },
+        humanSummary: {
+            success: true,
+            message: `${summary}. Verified write-back succeeded at ${filePath}.`,
+            changedLineCount: diffLines.length,
+        },
     };
+
+    if (operationMeta && Object.keys(operationMeta).length > 0) {
+        result.operationMeta = operationMeta;
+    }
 
     if (isJsFile) {
         result.syntaxCheck = "PASSED";

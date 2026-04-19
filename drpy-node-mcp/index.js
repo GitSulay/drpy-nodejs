@@ -20,7 +20,7 @@ import { resolvePath } from "./utils/pathHelper.js";
 
 const serverInfo = {
   name: "drpy-node-mcp",
-  version: "1.0.6",
+  version: "1.0.7",
 };
 
 const serverCapabilities = {
