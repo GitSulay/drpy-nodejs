@@ -4,17 +4,17 @@
 
 ## 已提供测试
 
-### 1. edit_file 成功路径
+### 1. drpy_edit_file 成功路径
 ```bash
 cd /d E:\gitwork\drpy-node\drpy-node-mcp
 node scripts\test-edit-file-local.js
 ```
 验证点：
 - insert_lines 返回元信息
-- edit_file 写后回读校验通过
+- drpy_edit_file 写后回读校验通过
 - replace_text 写后回读校验通过
 
-### 2. edit_file 失败路径（防误报成功）
+### 2. drpy_edit_file 失败路径（防误报成功）
 ```bash
 cd /d E:\gitwork\drpy-node\drpy-node-mcp
 node scripts\test-edit-file-write-verification-fail.js
@@ -24,13 +24,13 @@ node scripts\test-edit-file-write-verification-fail.js
 - 工具返回 `WRITE_VERIFICATION_FAILED`
 - 不会假装成功
 
-### 3. write_file 成功路径
+### 3. drpy_write_file 成功路径
 ```bash
 cd /d E:\gitwork\drpy-node\drpy-node-mcp
 node scripts\test-write-file-local.js
 ```
 验证点：
-- write_file 写后回读校验通过
+- drpy_write_file 写后回读校验通过
 - 最终文件内容与输入完全一致
 
 ## 说明

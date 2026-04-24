@@ -131,7 +131,7 @@ export const write_file = async (args) => {
                     type: "text",
                     text: JSON.stringify({
                         error: "WRITE_VERIFICATION_FAILED",
-                        message: "write_file verification failed! File content after write does not match expected content.",
+                        message: "drpy_write_file verification failed! File content after write does not match expected content.",
                         file: filePath,
                         absolutePath: fullPath,
                         expectedLength: content?.length || 0,
@@ -146,7 +146,7 @@ export const write_file = async (args) => {
     const result = {
         file: filePath,
         absolutePath: fullPath,
-        operation: existed ? "overwrite_file" : "create_file",
+        operation: existed ? "drpy_overwrite_file" : "drpy_create_file",
         writeVerification: {
             passed: true,
             expectedLength: content?.length || 0,
@@ -262,7 +262,7 @@ export const edit_file = async (args) => {
             throw new Error(
                 `Search text has ${2} matches (at line ${lineNum} and line ${lineNum2}). ` +
                 `Refusing to replace — use more specific/longer search text to uniquely identify the target. ` +
-                `You can use find_in_file to locate the exact text.`
+                `You can use drpy_find_in_file to locate the exact text.`
             );
         }
         content = content.substring(0, idx) + (replacement || "") + content.substring(idx + search.length);
@@ -284,7 +284,7 @@ export const edit_file = async (args) => {
         if (affectedCount > MAX_AFFECTED_LINES) {
             throw new Error(
                 `replace_lines would affect ${affectedCount} lines (max ${MAX_AFFECTED_LINES}). ` +
-                `For large-scale changes, use replace_text with specific search text, or use write_file to rewrite the entire file.`
+                `For large-scale changes, use replace_text with specific search text, or use drpy_write_file to rewrite the entire file.`
             );
         }
         const newLines = (newContent || "").split("\n");
@@ -305,7 +305,7 @@ export const edit_file = async (args) => {
         if (count > MAX_AFFECTED_LINES) {
             throw new Error(
                 `delete_lines would delete ${count} lines (max ${MAX_AFFECTED_LINES}). ` +
-                `For large-scale deletions, use write_file to rewrite the entire file.`
+                `For large-scale deletions, use drpy_write_file to rewrite the entire file.`
             );
         }
         lines.splice(start_line - 1, count);
@@ -324,7 +324,7 @@ export const edit_file = async (args) => {
         if (newLines.length > MAX_AFFECTED_LINES) {
             throw new Error(
                 `insert_lines would insert ${newLines.length} lines (max ${MAX_AFFECTED_LINES}). ` +
-                `For large-scale insertions, use write_file to rewrite the entire file.`
+                `For large-scale insertions, use drpy_write_file to rewrite the entire file.`
             );
         }
         lines.splice(start_line, 0, ...newLines);
@@ -360,7 +360,7 @@ export const edit_file = async (args) => {
                             syntaxError: syntaxError,
                             file: filePath,
                             operation: summary,
-                            suggestion: "Please review your edit. The resulting code has syntax errors. Try using replace_text with more specific search text, or use find_in_file to locate the exact code to modify.",
+                            suggestion: "Please review your edit. The resulting code has syntax errors. Try using replace_text with more specific search text, or use drpy_find_in_file to locate the exact code to modify.",
                         }, null, 2),
                     },
                 ],

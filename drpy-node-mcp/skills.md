@@ -1,235 +1,301 @@
 # drpy-node MCP Skills & Prompts
 
-## Skill 1: Develop DS Source (Create/Debug)
-**Description:** Create, debug, and validate `drpy` JS spiders. Handles new sources, fixes, and advanced logic (encryption/lazy).
+- Version: v2.0 (based on drpy framework source analysis + 187 source files study)
 
-**Prompt Template:**
-```markdown
-Task: [Create/Debug/Analyze] DS Source for [URL/File]
-Steps:
-1. **Analyze/Fetch**: Use `fetch_spider_url` to inspect HTML/Headers or `read_file` to load existing code (auto-decrypted).
-2. **Develop/Refine**:
-    - Use `get_spider_template` for new files.
-    - Implement `rule` object (see KB below).
-    - For dynamic content, use `async` parsing or `lazy` loading.
-    - For novels, `lazy` returns `novel://` + JSON.
-3. **Validate**:
-    - Save via `write_file` (new file) or `edit_file` (modify existing, prefer `replace_text` operation) to `spider/js/[Name].js`.
-    - Check syntax (`check_syntax`) and structure (`validate_spider`).
-    - Inspect final merged rule (`get_resolved_rule`) when template inheritance is involved.
-    - Test rules (`debug_spider_rule`) against real content.
-```
+---
+
+## Skill 1: Develop DS Source (Create/Debug)
+**Description:** Create, debug, and validate `drpy` JS spider sources.
+
+**Steps:**
+1. **Classify site**: Use `guess_spider_template(url)` + `analyze_website_structure(url)`
+   - Template hit → template inheritance route
+   - HTML exists but no hit → DOM analysis route
+   - Empty page (SPA) → API-driven route
+2. **Develop**: `get_spider_template` → choose writing pattern (see below)
+3. **Validate**: `drpy_write_file` → `drpy_check_syntax` → `validate_spider` → `test_spider_interface`
+4. **Evaluate**: `evaluate_spider_source` full pipeline scoring
+
+---
 
 ## Skill 2: System Maintenance
 **Description:** Monitor health, logs, DB, and config.
 
-**Prompt Template:**
-```markdown
-Task: System Health & Config Check
-Steps:
-1. **Diagnose**: `read_logs` for errors, `get_routes_info` for APIs, `sql_query` for DB stats.
-2. **Configure**: `manage_config` (get/set) to adjust settings (e.g., timeout).
-3. **Apply**: `restart_service` if config changed.
+**Steps:**
+1. `read_logs` → `get_routes_info` → `sql_query`
+2. `manage_config` get/set
+3. `restart_service` after config changes
+
+---
+
+## Decision Tree
+
+```
+User provides URL
+  ↓
+guess_spider_template(url)
+  ↓
+├── Template hit → Route A: Template inheritance
+│   ├── Verify class_parse/url/searchUrl
+│   ├── Handle double/tab_exclude
+│   └── Minimal overrides for 推荐/一级/二级
+│
+├── HTML exists, no hit → Route B: DOM analysis
+│   ├── CMS-like structure → manual template assign
+│   ├── JSON data → json: prefix mode
+│   └── Modern UI/anti-crawl → async functions
+│
+└── Empty page (SPA) → Route C: API-driven
+    └── Network analysis → full async functions
 ```
 
 ---
 
-## DS Source Auto-Generation Guide (claw-ds)
+## Five Writing Patterns
 
-### Core Workflow (6-Step Incremental Process)
-To avoid context overflow and fragile DOM parsing, you **must** follow this step-by-step workflow:
+| Pattern | Lines | When to use | Key fields |
+|---------|-------|-------------|------------|
+| **Template inheritance** | 7-15 | Hits built-in template | `模板: 'mxpro'`, `class_parse`, `url` |
+| **CSS string rules** | 15-30 | Stable DOM structure | `一级: 'ul li;a&&title;...'` |
+| **js: inline** | 1-2 lines | Light computation in strings | `一级: 'js:let x=input...'` |
+| **async functions** | 50-200 | Signed APIs, anti-crawl, non-standard | `一级: async function() { ... }` |
+| **Network disk** | 100-300 | Multi-cloud aggregation | `hostJs`, `line_order`, `lazy` by flag |
 
-1. **Template Analysis**: Analyze the target website's DOM structure first.
-   - **Warning (Template Inheritance Trap)**: If the site uses modern frameworks (React/Vue) or Tailwind CSS (class names like `bg-[#409EFF]`, `flex`, `grid`), or data comes from JSON APIs, **do NOT inherit any built-in template** (do not use `模板: 'xxx'`). Built-in templates come with tightly coupled DOM selectors that will conflict. Write a clean standalone source instead.
-2. **Categories & List (一级)**: Prioritize `class_name`, `class_url` (or `class_parse`), then write `一级` rules and test selectors with `debug_spider_rule`.
-   - **Warning (debug_spider_rule usage)**: When using `pdfa` mode to test list rules, **never pass a full drpy rule with semicolons `;`**. `pdfa` only accepts pure CSS selectors. Test the list selector first, then test inner attribute extraction with `pdfh` mode.
-3. **Search Rules (搜索)**: Write and debug `搜索` rules. If the search page structure matches the list page, use `搜索: '*'` for simple reuse. If regular search is blocked by anti-crawl, look for an open JSON suggestion API and use `async function` to parse JSON.
-4. **Detail Page (二级)**: Write and debug `二级` rules. If the detail page is extremely complex but contains complete JSON data, prefer `二级: async function() { ... }` to build the `VOD` object directly.
-   - **Warning (async function `this` context)**: When rewriting rules as `async function() { ... }`, the engine binds context via `apply`. You **must** destructure at the top: `let { input, pdfa, pdfh, pd } = this;` — never use `input` directly as a global variable.
-5. **Play Links (lazy)**: Write `lazy` parsing. Determine if you can extract direct links (`parse: 0`) or need webview sniffing (`parse: 1`). If using `js:` string form, always include `return input;`.
-6. **Filter Config (filter)**: For category filters, **always use `extract_website_filter` tool** — never fabricate manually. If filters are spread across multiple category pages, use the `urls` array parameter. Set `gzip: true` to get a Base64-encoded compressed string.
+**Core principle**: template > CSS strings > js: inline > async functions.
 
 ---
 
-## Critical Addition: Template Sites Are Not a Black Box
+## 12 Built-in Templates
 
-If a source inherits a built-in template, **inspect the final merged rule first** before deciding whether to override anything.
+| Template | CMS Type | URL Pattern | double | lazy type |
+|----------|---------|-------------|--------|-----------|
+| **mx** | AppleCMS old | `/vodshow/fyclass--------fypage---/` | true | common_lazy |
+| **mxpro** | AppleCMS Pro | `/vodshow/fyclass--------fypage---.html` | true | common_lazy |
+| **mxone5** | One5 theme | `/show/fyclass--------fypage---.html` | true | common_lazy |
+| **首图** | Shoutu CMS | `/vodshow/fyclass--------fypage---/` | true | common_lazy |
+| **首图2** | Shoutu v2 | `/list/fyclass-fypage.html` | true | common_lazy |
+| **vfed** | VFed CMS | `/index.php/vod/show/id/fyclass/page/fypage.html` | true | common_lazy |
+| **海螺3** | Hailuo v3 | `/vod_____show/fyclass--------fypage---.html` | true | common_lazy |
+| **海螺2** | Hailuo v2 | `/index.php/vod/show/id/fyclass/page/fypage/` | true | common_lazy |
+| **短视** | Short video | `/channel/fyclass-fypage.html` | true | common_lazy |
+| **短视2** | Short video v2 | API driven | true | common_lazy |
+| **采集1** | Collector | API: `?ac=detail&pg=fypage&t=fyclass` | false | cj_lazy |
+| **默认** | Fallback | empty | false | def_lazy |
 
-Use:
-- `get_resolved_rule`
-
-Pay special attention to the final values of:
-- `class_parse`
-- `double`
-- `url`
-- `searchUrl`
-- `推荐`
-- `一级`
-- `搜索`
-
-### Why this matters
-Template issues often look like selector problems, but are actually caused by:
-- residual `class_parse` overriding `class_name/class_url`
-- inherited `double: true` making home recommendation empty
-- incorrect inherited `url/searchUrl`
-- handwritten `一级/搜索` disrupting the built-in template chain
+`double: true` = recommendation needs 2-layer parsing. If home recommendation is empty, check `double` first.
 
 ---
 
-## Template-Site Troubleshooting Order (Best Practice)
+## Async Function 7 Iron Rules
 
-When a site clearly matches a built-in template but evaluation still fails, use this order:
+1. **`this.input` is a URL, not a response** → must `await request(this.input)`
+2. **Numeric vod_id requires `detailUrl`** → e.g. `detailUrl: '/api/videos/fyid'`
+3. **POST uses `body` (JSON.stringify)** → not `data`
+4. **`searchUrl` must contain `**`** → otherwise `this.KEY` is empty
+5. **Full aggregation + dedup for recommendations**
+6. **Use `this.MY_CATE/MY_PAGE`** → don't manually build URLs
+7. **`request`/`post` are globals** → not on `this`
 
-1. Inspect final merged rule with `get_resolved_rule`
-2. Check whether residual `class_parse` overrides static categories
-3. Check whether `double` causes home recommendation to be empty
-4. Validate real category `url` against page-1/page-2 structure
-5. Validate real `searchUrl`
-6. Remove handwritten `一级/搜索` first and test template built-in behavior
-7. Split-test `home/category/detail/search/play` before declaring the source dead
+### this Context (Proxy)
 
-### Important discipline
-Do **not** immediately handwrite:
-- `推荐`
-- `一级`
-- `搜索`
-- `二级`
-
-before checking inherited template behavior.
-
----
-
-## Engine Behavior You Should Know
-
-### Static categories are now protected from empty dynamic category results
-If `class_name/class_url` exist, and template/dynamic `class_parse` returns an empty array, the engine now falls back to static categories during `homeParseAfter`.
-
-This means:
-- static categories will not be silently wiped out by an empty `class_parse`
-- "static exists but final class becomes empty" should no longer happen in normal DS template inheritance flow
-
----
-
-## Rule Template
-
-drpy supports template inheritance. Common built-in templates: `mx`, `mxpro`, `mxone5`, `首图`.
-(Only use when the site is a traditional CMS; otherwise write everything from scratch.)
-
-**Example 1: Template Inheritance (traditional CMS only)**
-```javascript
-var rule = {
-    title: 'Example',
-    host: 'https://www.example.com',
-    模板: '首图',
-    class_parse: '.navbar-items li;a&&Text;a&&href;/(\\d+)',
-    searchUrl: '/search.php#searchword=**;post',
-    lazy: 'js: return input;'
-}
+```js
+let { input, MY_URL, HOST, MY_CATE, MY_PAGE, MY_FL, KEY, fetch_params,
+      pdfa, pdfh, pd } = this;
 ```
 
-**Example 2: Full Manual (for unique site structures)**
-```javascript
-var rule = {
-    title: 'Site Name',
-    host: 'https://www.example.com',
-    url: '/vod/show/id/fyclass/page/fypage.html',
-    searchUrl: '/vod/search/page/fypage/wd/**.html',
-    searchable: 2,
-    quickSearch: 0,
-    headers: { 'User-Agent': 'MOBILE_UA' },
-    class_name: 'Movies&TV&Variety&Anime',
-    class_url: '1&2&3&4',
-    play_parse: true,
-    lazy: 'js: return input;',
-    limit: 6,
-    推荐: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
-    一级: '.list-item;a&&title;img&&data-src;.remarks&&Text;a&&href',
-    二级: {
-        title: 'h1&&Text;.desc&&Text',
-        img: '.lazyload&&data-src',
-        desc: '.info&&Text',
-        content: '.content&&Text',
-        tabs: '.nav-tabs a',
-        lists: '.playlist li'
-    },
-    搜索: '*'
-}
-```
+### Engine Dispatch by Field Type
 
-### Writing Requirements
-1. **Analysis & Template Selection**:
-   - Call `analyze_website_structure` to inspect DOM.
-   - Contains `.stui-vodlist` or `.myui-vodlist` -> try `模板: '首图'`.
-   - Contains `.module-item` -> try `模板: 'mxpro'`.
-   - Modern sites (Tailwind/React/JSON data) -> **do NOT inherit templates**.
-2. **Selectors**: Use cheerio syntax (`.class`, `#id`, `tag`).
-3. **Attribute Extraction**:
-   - `&&Text` extracts text
-   - `&&href` extracts links
-   - `&&src` or `&&data-src` extracts images
-4. **Hierarchy**: List items separated by `;` (e.g., `list_selector;title;image;desc;link`).
-5. **Category Scraping (`class_parse`)**:
-   - When sensitive categories exist, **never hardcode** `class_name`/`class_url` — use `class_parse` dynamically.
-   - Syntax: `node_selector;name_selector;link_selector;regex_to_extract_id`.
-6. **Filter Config**:
-   - Enable with `filterable: 1`, add `?xxx=fyfilter` in `url`.
-   - Use `filter_url` for joining rules.
-   - If all categories share identical filters, use `'*'` as key.
-7. **Lazy Parsing Rules (Critical)**:
-   - `parse: 0`: returned `url` is a **direct video link**.
-   - `parse: 1`: returned `url` is still a **webpage/non-direct link**, needs sniffing.
-   - `jx: 0`: **no parser needed**.
-   - `jx: 1`: **external parser needed**.
-   - Do not assume `parse:1` is always wrong.
-   - Distinguish direct media links from parser URLs.
-   - **Important fallback rule**: `||` should be used for attribute fallback on the SAME selector, e.g. `img&&data-original||src` or `a&&data-original||src`.
-   - **Do NOT write** full-rule fallback like `img&&data-original||img&&src` unless parser support is explicitly confirmed.
-
-### Spider Source Testing
-**Test single interface (`test_spider_interface`)** and **Automated full-flow evaluation (`evaluate_spider_source`)** remain the preferred validation methods.
-
-### Additional Best Practice
-If `evaluate_spider_source` fails badly, do **not** immediately conclude the whole source is broken. Split-test:
-- `home`
-- `category`
-- `detail`
-- `search`
-- `play`
-
-and distinguish:
-- rule truly broken
-- evaluation chain not connected properly
+| Field type | Handler |
+|-----------|---------|
+| `async function` | `invokeWithInjectVars()` — Proxy this + auto parseAfter |
+| `string (CSS rule)` | `commonXxxParse()` — Cheerio |
+| `js:` prefix | `executeJsCodeInSandbox()` |
+| `*` | Inherits from 一级 |
+| `二级: {object}` | `commonDetailListParse()` |
+| undefined | Default fallback |
 
 ---
 
-## Knowledge Base (KB)
+## Template Inheritance Mechanism
 
-### 1. Source Structure (`rule` Object)
-```javascript
-var rule = {
-    title: 'Site', host: 'https://site.com', url: '/cat/fyclass/p/fypage',
-    searchUrl: '/s?k=**&p=fypage', searchable: 2, quickSearch: 0,
-    headers: { 'User-Agent': 'MOBILE_UA' },
-    class_name: 'Mov&TV', class_url: 'mov&tv',
-    play_parse: true,
-    lazy: async function() { let { input } = this; return { parse: 1, url: input } },
-    一级: '.list li;a&&title;img&&src;.desc&&Text;a&&href',
-    二级: '*',
-    搜索: '*',
-}
+```js
+// Object.assign(rule, templateRule, originalRule)
+// originalRule always overrides templateRule
 ```
 
-### 2. Selectors (Cheerio-based)
-Format: `selector;attr` or `selector;attr1;attr2`
-| Func | Returns | Description |
-| :--- | :--- | :--- |
-| `pdfa` | Array | Parse List. |
-| `pdfh` | String | Parse Node. |
-| `pd` | String | Parse URL (auto-resolve). |
+Key implications:
+- **Explicit fields in source always override template**
+- Clear unwanted class_parse: set `class_parse: ''`
+- Clear unwanted double: `double: false`
+- Use `get_resolved_rule(path)` to inspect merged result
 
-### 3. Advanced Patterns
-- `js:` string form: `input`, `HOST`, `MY_URL` are globals
-- `async function` form: `input`, `HOST`, `MY_URL` are on `this`, must destructure first
+---
 
-### 4. Global Helpers
-Use `get_drpy_libs_info` for the full current runtime reference.
+## Play Chain Reference
+
+### lazy Return Semantics
+
+| Return value | parse | jx | Meaning |
+|-------------|-------|-----|---------|
+| `{parse:0, url:'...m3u8'}` | 0 | — | Direct stream |
+| `{parse:0, jx:1, url:'...'}` | 0 | 1 | External parser |
+| `{parse:1, url: input}` | 1 | — | Webview sniffing |
+| `{parse:0, url:'novel://...'}` | 0 | — | Novel content |
+| `{parse:0, url:'pics://...'}` | 0 | — | Comic images |
+| `{parse:0, url:'push://...'}` | 0 | — | Screen cast |
+
+### playParseAfter
+
+After lazy returns, the framework auto-decides:
+```js
+parse = /\.(m3u8|mp4|m4a|mp3)/.test(url) ? 0 : 1;
+jx = tellIsJx(url);
+```
+Even if lazy returns `{parse:1, url}`, a direct-media URL gets overridden to parse:0.
+
+### 3 Template Default Lazy Types
+
+| Type | Behavior |
+|------|----------|
+| **common_lazy** | Extracts `player_*` JSON, supports encrypt 1(unescape) / 2(base64Decode+unescape) |
+| **def_lazy** | Always `{parse:1, url:input}`, pure sniffing |
+| **cj_lazy** | Via `rule.parse_url`, supports `json:` prefix |
+
+### Special Content Protocols
+
+```js
+// Comic - pics:// protocol
+return { parse: 0, url: 'pics://url1&&url2&&url3' };
+
+// Novel - novel:// protocol
+return { parse: 0, url: 'novel://' + JSON.stringify({title, content}) };
+
+// Screen cast - push:// protocol
+return { parse: 0, url: 'push://' + playUrl };
+```
+
+---
+
+## URL Template Variables
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `fyclass` | Category ID | `/show/fyclass--------fypage---.html` |
+| `fypage` | Page number | Auto-replaced on pagination |
+| `fyid` | Content ID | `/detail/fyid.html` |
+| `fyfilter` | Filter params | `filter_url` insertion point |
+| `**` | Search keyword | `/search_**----------fypage---.html` |
+| `fl.xxx` | Jinja filter | `filter_url: '{{fl.area}}&{{fl.year}}'` |
+| `[url1][url2]` | Pagination special | Page 1 uses url2, page 2+ uses url1 |
+
+---
+
+## CSS Rule Syntax
+
+Format: `list_selector;title;image;desc;link;detail`
+
+```
+; field separator
+&& connects selector+attr: tag&&Text / tag&&src
+|| attr fallback: img&&data-original||src
+:eq(N) index selection
+:gt(N):lt(N) range selection
+json: prefix enables JSON parsing mode
+```
+
+**Important**: `||` only for attribute fallback on the SAME selector. Do NOT write `img&&data-original||img&&src`.
+
+---
+
+## Complete Rule Field Reference
+
+| Field | Type | Description | Required |
+|-------|------|-------------|----------|
+| `title` | string | Display name | yes |
+| `host` | string | Website domain | yes |
+| `类型` | string | 影视/漫画/小说/听书 | yes |
+| `模板` | string | Template name to inherit | no |
+| `url` | string | Category list URL pattern | yes |
+| `homeUrl` | string | Homepage URL | no |
+| `detailUrl` | string | Detail page URL | needed for numeric vod_id |
+| `searchUrl` | string | Search URL pattern | needed for search |
+| `class_name` | string | Static category names(&-separated) | yes (or class_parse) |
+| `class_url` | string | Static category IDs(&-separated) | pair with class_name |
+| `class_parse` | string/func | Dynamic category parsing | alternative |
+| `headers` | object | Request headers | no |
+| `searchable` | 0/1/2 | Search capability | no |
+| `filterable` | 0/1 | Filter support | no |
+| `play_parse` | bool | Enable lazy parsing | no(default:true) |
+| `lazy` | string/func | Play URL resolver | no |
+| `double` | bool | Double-layer recommendation | no |
+| `filter` | string/obj | Filter config (gzip compressed) | no |
+| `filter_url` | string | Filter URL template | no |
+| `hostJs` | function | Dynamic host resolution | no |
+| `line_order` | array | Source line ordering | no |
+| `search_match` | bool | Strict search matching | no |
+| `proxy_rule` | string/func | Proxy rule | no |
+
+---
+
+## Template Site Troubleshooting Order
+
+1. `get_resolved_rule` to inspect merged fields
+2. `class_parse` overriding static categories → set `class_parse: ''`
+3. `double` causing empty recommendation → `double: false`
+4. Verify real `url` / `searchUrl` match site structure
+5. Remove handwritten 一级/搜索, test built-in template first
+6. Only then apply minimal overrides
+
+**Don't confuse template issues, URL issues, or evaluator chaining issues with selector issues.**
+
+---
+
+## Search Strategy
+
+Before writing search rules, determine the type:
+1. **Native search API** — use searchUrl directly
+2. **Suggest /联想 fallback** — JSON API, async parse
+3. **RSS fallback** — alternative path
+
+Search term tuning:
+- Don't just use default "斗罗大陆"
+- Use broad-match terms (try common words)
+- Adjust `multi: 1` if page size is insufficient
+
+---
+
+## MCP Tool Mapping
+
+| Scenario | Primary tool | Secondary |
+|----------|-------------|-----------|
+| Classify site | `guess_spider_template` | `analyze_website_structure` |
+| Analyze DOM | `analyze_website_structure` | `fetch_spider_url` |
+| Debug selector | `debug_spider_rule` | `extract_website_filter` |
+| Interface test | `test_spider_interface` | `evaluate_spider_source` |
+| Play debug | `extract_iframe_src` | `test_spider_interface(play)` |
+| Upload | `house_verify` → `house_file` | — |
+
+---
+
+## Knowledge Base
+
+### Category Rules
+- `class_name: 'Movies&TV'` + `class_url: '1&2'` → static categories
+- `class_parse: '.nav li;a&&Text;a&&href;/(\d+)'` → dynamic
+- Falls back to static when dynamic returns empty
+
+### Selectors
+| Function | Returns | Description |
+|----------|---------|-------------|
+| `pdfa(html, selector)` | Array | Get element list |
+| `pdfh(html, rule)` | String | Extract text/attr |
+| `pd(html, rule, baseUrl)` | String | Extract + resolve URL |
+| `pjfh(json, rule)` | String | JSON mode pdfh |
+| `pjfa(json, rule)` | Array | JSON mode pdfa |
+
+### Globals
+- `request(url, opts)`, `post(url, opts)` — HTTP requests
+- `setResult(d)` — Format list `{title, url, desc, pic_url, content}[]`
+- `base64Encode/Decode`, `md5`, `CryptoJS` — crypto
+- `MOBILE_UA`, `PC_UA`, `UA` — UA constants
+- `urljoin(base, path)`, `buildUrl(url, obj)` — URL utils

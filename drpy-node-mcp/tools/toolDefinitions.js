@@ -10,12 +10,12 @@ import * as spiderTestTools from "./spiderTestTools.js";
 import * as houseTools from "./houseTools.js";
 
 export const toolHandlers = {
-    list_directory: fsTools.list_directory,
-    read_file: fsTools.read_file,
-    write_file: fsTools.write_file,
-    delete_file: fsTools.delete_file,
-    edit_file: fsTools.edit_file,
-    find_in_file: fsTools.find_in_file,
+    drpy_list_directory: fsTools.list_directory,
+    drpy_read_file: fsTools.read_file,
+    drpy_write_file: fsTools.write_file,
+    drpy_delete_file: fsTools.delete_file,
+    drpy_edit_file: fsTools.edit_file,
+    drpy_find_in_file: fsTools.find_in_file,
 
     list_sources: spiderTools.list_sources,
     get_routes_info: spiderTools.get_routes_info,
@@ -28,7 +28,7 @@ export const toolHandlers = {
     get_drpy_libs_info: spiderTools.get_drpy_libs_info,
     validate_spider: spiderTools.validate_spider,
     extract_website_filter: spiderTools.extract_website_filter,
-    check_syntax: spiderTools.check_syntax,
+    drpy_check_syntax: spiderTools.check_syntax,
     get_resolved_rule: spiderTools.get_resolved_rule,
     extract_iframe_src: spiderTools.extract_iframe_src,
 
@@ -49,7 +49,7 @@ export const toolHandlers = {
 
 export const tools = [
   {
-    name: "list_directory",
+    name: "drpy_list_directory",
     description: "【drpy-node 专用】列出 drpy-node 项目中的文件和目录，用于探索项目结构。⚠️ 此工具仅限浏览 drpy-node 项目目录，不要用于其他项目的目录操作。",
     inputSchema: {
       type: "object",
@@ -62,7 +62,7 @@ export const tools = [
     },
   },
   {
-    name: "read_file",
+    name: "drpy_read_file",
     description: "【drpy-node 专用】读取 drpy-node 项目中指定文件的内容。对 DS 格式加密的 JS 源文件会自动解密。✅ 读取爬虫源（spider/js/）、规则文件、配置文件等 drpy-node 项目代码文件时，必须优先使用此工具而非 IDE 内置的 Read 工具，因为本工具支持 DS 源自动解密等专属能力。⚠️ 此工具仅限读取 drpy-node 项目文件，读取其他项目的文件请使用 IDE 内置的 Read 工具。",
     inputSchema: {
       type: "object",
@@ -76,7 +76,7 @@ export const tools = [
     },
   },
   {
-    name: "write_file",
+    name: "drpy_write_file",
     description: "【drpy-node 专用】写入内容到 drpy-node 项目中的指定文件，常用于保存爬虫源（spider/js/）和修改配置。⚠️ 此工具仅限写入 drpy-node 项目内的代码文件（.js/.json/.css/.html 等）！禁止用于创建 .md/.txt 等文档文件！创建 README、文档、笔记等非项目代码文件请使用 IDE 内置的 Write 工具，绝对不要使用此工具！",
     inputSchema: {
       type: "object",
@@ -94,7 +94,7 @@ export const tools = [
     },
   },
   {
-    name: "delete_file",
+    name: "drpy_delete_file",
     description: "【drpy-node 专用】删除 drpy-node 项目中指定的文件或目录。⚠️ 此工具仅限操作 drpy-node 项目内的文件，禁止用于删除其他项目的文件。",
     inputSchema: {
       type: "object",
@@ -108,7 +108,7 @@ export const tools = [
     },
   },
   {
-    name: "edit_file",
+    name: "drpy_edit_file",
     description: "【drpy-node 专用】修改 drpy-node 项目中已有的代码文件。通过搜索文本并替换来编辑文件，每次调用执行一个编辑操作。返回变更的 diff 信息。✅ 编辑爬虫源、规则文件、JS 代码等 drpy-node 项目代码文件时，必须优先使用此工具而非 IDE 内置的 Edit 工具，因为本工具支持 JS 语法校验、自动回滚等专属能力。【安全机制】1. JS文件编辑后会自动校验语法，若语法错误则拒绝写入并回滚；2. replace_text 若搜索文本在文件中出现多次则拒绝替换（需用更精确的搜索文本）；3. 行号操作单次最多影响200行。⚠️ 此工具仅限编辑 drpy-node 项目内的代码文件！禁止用于编辑 .md/.txt 等文档文件！编辑文档、README 等请使用 IDE 内置的编辑工具。",
     inputSchema: {
       type: "object",
@@ -147,8 +147,8 @@ export const tools = [
     },
   },
   {
-    name: "find_in_file",
-    description: "【drpy-node 专用】在 drpy-node 项目文件中搜索指定文本或正则表达式，返回匹配行的行号、内容及上下文。用于定位要编辑的代码位置，获取精确行号后配合 edit_file 的行号操作（replace_lines/delete_lines）进行精确编辑。⚠️ 此工具仅限搜索 drpy-node 项目内的文件。",
+    name: "drpy_find_in_file",
+    description: "【drpy-node 专用】在 drpy-node 项目文件中搜索指定文本或正则表达式，返回匹配行的行号、内容及上下文。用于定位要编辑的代码位置，获取精确行号后配合 drpy_edit_file 的行号操作（replace_lines/delete_lines）进行精确编辑。⚠️ 此工具仅限搜索 drpy-node 项目内的文件。",
     inputSchema: {
       type: "object",
       properties: {
@@ -395,8 +395,8 @@ export const tools = [
     },
   },
   {
-    name: "check_syntax",
-    description: "检查指定 JavaScript 文件的语法是否正确。",
+    name: "drpy_check_syntax",
+    description: "【drpy-node 专用】检查 drpy-node 项目中 JavaScript 文件的语法是否正确。",
     inputSchema: {
       type: "object",
       properties: {
