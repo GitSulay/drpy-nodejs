@@ -3,6 +3,14 @@
 * @Author   : OpenAI
 * @Date     : 2026-04-19
 * @Comments : 初版：先完成分类、url 与一级规则
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '麦田影院',
+  类型: '影视',
+  lang: 'ds',
+})
 */
 
 var rule = {

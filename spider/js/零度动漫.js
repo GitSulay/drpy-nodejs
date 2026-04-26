@@ -1,3 +1,14 @@
+/*
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '零度动漫',
+  类型: '动漫',
+  lang: 'ds',
+})
+*/
+
 var rule = {
     类型: '动漫',
     title: '零度动漫',

@@ -1,3 +1,14 @@
+/*
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '樱之空动漫',
+  类型: '影视',
+  lang: 'ds',
+})
+*/
+
 var rule = {
     title: '樱之空动漫',
     host: 'https://skr.skr1.cc:666',

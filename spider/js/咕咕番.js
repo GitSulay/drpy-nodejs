@@ -3,6 +3,14 @@
 * @Author   : ChatGPT
 * @Date     : 2026-04-19
 * @Comments : 咕咕番 - 在线日漫
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '咕咕番',
+  类型: '影视',
+  lang: 'ds',
+})
 */
 
 var rule = {

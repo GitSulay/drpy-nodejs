@@ -9,6 +9,14 @@
 *  - 列表: GET /api/categories/{type_id}/videos?page=X&limit=24
 *  - 详情: GET /api/videos/{vod_id}
 *  - 搜索: POST https://meilisearch.247kan.com/indexes/videos/search
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '247看',
+  类型: '影视',
+  lang: 'ds',
+})
 */
 
 var rule = {

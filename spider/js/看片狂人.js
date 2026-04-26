@@ -3,6 +3,18 @@
 * @Author   : OpenAI
 * @Date     : 2026-04-19
 * @Comments : 初版：先打通分类与一级列表，后续补二级/搜索/播放
+@header({
+  searchable: 2,
+  filterable: 0,
+  quickSearch: 0,
+  title: '看片狂人',
+  类型: '影视',
+  mergeList: true,
+  more: {
+    mergeList: 1,
+  },
+  lang: 'ds',
+})
 */
 
 var rule = {
