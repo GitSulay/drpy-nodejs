@@ -104,6 +104,12 @@ const routes = [
     name: 'crypto',
     component: () => import('../views/Crypto.vue'),
     meta: { title: '加解密工具' }
+  },
+  {
+    path: '/zy-crypto',
+    name: 'zy-crypto',
+    component: () => import('../views/ZyCrypto.vue'),
+    meta: { title: 'ZY 加解密' }
   }
 ]
 
