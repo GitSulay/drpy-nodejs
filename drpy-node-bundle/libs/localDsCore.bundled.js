@@ -373090,10 +373090,10 @@ var Jsoup = class {
 	*/
 	constructor(MY_URL = "") {
 		this.MY_URL = MY_URL;
-		this.pdfh_html = "";
 		this.pdfa_html = "";
-		this.pdfh_doc = null;
 		this.pdfa_doc = null;
+		this.pdfh_html = "";
+		this.pdfh_doc = null;
 	}
 	/**
 	* 正则测试
@@ -373224,23 +373224,20 @@ var Jsoup = class {
 	pdfa(html, parse) {
 		if (!html || !parse) return [];
 		parse = this.parseHikerToJq(parse);
-		const doc = load$1(html);
 		if (PARSE_CACHE) {
 			if (this.pdfa_html !== html) {
 				this.pdfa_html = html;
-				this.pdfa_doc = doc;
+				this.pdfa_doc = load$1(html);
 			}
-		}
+		} else this.pdfa_doc = load$1(html);
+		const doc = this.pdfa_doc;
 		const parses = parse.split(" ");
 		let ret = null;
 		for (const nparse of parses) {
 			ret = this.parseOneRule(doc, nparse, ret);
 			if (!ret) return [];
 		}
-		return (ret?.toArray() ?? []).map((item) => {
-			const res_html = `${doc(item)}`;
-			return res_html ? res_html : "";
-		});
+		return (ret?.toArray() ?? []).map((item) => `${doc(item)}`);
 	}
 	/**
 	* 解析HTML获取列表数据
@@ -373254,7 +373251,6 @@ var Jsoup = class {
 	pdfl(html, parse, list_text, list_url, MY_URL) {
 		if (!html || !parse) return [];
 		parse = this.parseHikerToJq(parse, false);
-		const new_vod_list = [];
 		const doc = load$1(html);
 		const parses = parse.split(" ");
 		let ret = null;
@@ -373262,6 +373258,9 @@ var Jsoup = class {
 			ret = this.parseOneRule(doc, pars, ret);
 			if (!ret) return [];
 		}
+		const batchResult = this._pdflBatch(doc, ret, list_text, list_url, MY_URL);
+		if (batchResult !== null) return batchResult;
+		const new_vod_list = [];
 		ret.each((_, element) => {
 			const _html = `${doc(element)}`;
 			let _title = this.pdfh(_html, list_text);
@@ -373269,6 +373268,113 @@ var Jsoup = class {
 			new_vod_list.push(`${_title}$${_url}`);
 		});
 		return new_vod_list;
+	}
+	/**
+	* pdfl 批量模式核心逻辑
+	* 策略：用 data-pdfl-batch 属性标记每个列表项索引 -> 全局 doc(sel) 查找
+	* -> closest('[data-pdfl-batch]') 定位所属列表项 -> 读属性值得索引
+	* 返回 null 表示选择器不可批量，需回退到逐元素模式
+	* @param {Object} doc cheerio文档对象
+	* @param {Object} ret 列表项集合
+	* @param {string} list_text 标题解析规则
+	* @param {string} list_url 链接解析规则
+	* @param {string} MY_URL 基础URL
+	* @returns {Array|null} 列表数据，null 表示不可批量
+	*/
+	_pdflBatch(doc, ret, list_text, list_url, MY_URL) {
+		if (!MY_URL) MY_URL = this.MY_URL;
+		const ti = this._parseSubOpt(list_text);
+		const ui = this._parseSubOpt(list_url);
+		if (!ti.canBatch && !ti.special || !ui.canBatch && !ui.special) return null;
+		const TAG = "data-pdfl-batch";
+		const TAG_SEL = "[" + TAG + "]";
+		const self = this;
+		ret.each((i, el) => {
+			doc(el).attr(TAG, "" + i);
+		});
+		function buildMap(batchSel) {
+			const map = {};
+			doc(batchSel).each((_, el) => {
+				const idx = doc(el).closest(TAG_SEL).attr(TAG);
+				if (idx !== void 0 && idx !== null && idx !== "" && !(idx in map)) map[idx] = el;
+			});
+			return map;
+		}
+		const textMap = ti.special ? null : buildMap(ti.batchSel);
+		const urlMap = ui.special ? null : buildMap(ui.batchSel);
+		const results = [];
+		ret.each((i, el) => {
+			let t, u;
+			if (ti.special === "Text") t = self.parseText(doc(el).text());
+			else if (ti.special === "Html") t = doc(el).html() || "";
+			else {
+				const tn = textMap[i];
+				t = tn ? self._applyOption(doc(tn), ti.opt, "") : "";
+			}
+			if (ui.special === "Text") u = self.parseText(doc(el).text());
+			else if (ui.special === "Html") u = doc(el).html() || "";
+			else {
+				const un = urlMap[i];
+				u = un ? self._applyOption(doc(un), ui.opt, MY_URL) : "";
+			}
+			results.push(`${t}$${u}`);
+		});
+		ret.removeAttr(TAG);
+		return results;
+	}
+	/**
+	* 解析子选择器+选项，strip :eq(0)/:first 用于全局查找
+	* @param {string} s 子选择器规则
+	* @returns {Object} { opt, batchSel, canBatch } 或 { special } 或 { canBatch: false }
+	*/
+	_parseSubOpt(s) {
+		if (s === "Text" || s === "body&&Text") return { special: "Text" };
+		if (s === "Html" || s === "body&&Html") return { special: "Html" };
+		let option;
+		if (this.contains(s, "&&")) {
+			const parts = s.split("&&");
+			option = parts.pop();
+			s = parts.join("&&");
+		}
+		s = this.parseHikerToJq(s, true);
+		const batchSel = s.replace(/:eq\(0\)/g, "").replace(/:first/g, "").trim();
+		if (!batchSel) return { canBatch: false };
+		const canBatch = !batchSel.match(/:eq\(|:lt|:gt|:last|:not|:even|:odd|:has|:contains|:matches|:empty|--/);
+		return {
+			opt: option,
+			batchSel,
+			canBatch
+		};
+	}
+	/**
+	* 选项处理逻辑（Text/Html/属性提取+URL拼接）
+	* 从 pdfh 中抽出，供 pdfh 和 _pdflBatch 共用
+	* @param {Object} ret cheerio结果对象
+	* @param {string} option 选项（Text/Html/属性名等）
+	* @param {string} baseUrl 基础URL
+	* @returns {string} 解析结果
+	*/
+	_applyOption(ret, option, baseUrl) {
+		if (!option) return `${ret}`;
+		switch (option) {
+			case "Text": return ret ? this.parseText(ret.text()) : "";
+			case "Html": return ret ? ret.html() : "";
+			default:
+				const originalRet = ret.clone();
+				const options = option.split("||");
+				for (let opt of options) {
+					let val = originalRet?.attr(opt) || "";
+					if (this.contains(opt.toLowerCase(), "style") && this.contains(val, "url(")) try {
+						val = val.match(/url\((.*?)\)/)[1];
+						val = val.replace(/^['"]|['"]$/g, "");
+					} catch {}
+					if (val && baseUrl) {
+						if (this.test(URLJOIN_ATTR, opt) && !this.test(SPECIAL_URL$1, val)) val = val.includes("http") ? val.slice(val.indexOf("http")) : urljoin$2(baseUrl, val);
+					}
+					if (val) return val;
+				}
+				return "";
+		}
 	}
 	/**
 	* 解析HTML获取单个值
@@ -373279,13 +373385,13 @@ var Jsoup = class {
 	*/
 	pdfh(html, parse, baseUrl = "") {
 		if (!html || !parse) return "";
-		const doc = load$1(html);
-		if (typeof PARSE_CACHE !== "undefined" && PARSE_CACHE) {
-			if (this.pdfa_html !== html) {
-				this.pdfa_html = html;
-				this.pdfa_doc = doc;
+		if (PARSE_CACHE) {
+			if (this.pdfh_html !== html) {
+				this.pdfh_html = html;
+				this.pdfh_doc = load$1(html);
 			}
-		}
+		} else this.pdfh_doc = load$1(html);
+		const doc = this.pdfh_doc;
 		if (parse === "body&&Text" || parse === "Text") return this.parseText(doc.text());
 		else if (parse === "body&&Html" || parse === "Html") return doc.html();
 		let option;
@@ -373301,30 +373407,7 @@ var Jsoup = class {
 			ret = this.parseOneRule(doc, nparse, ret);
 			if (!ret) return "";
 		}
-		if (option) switch (option) {
-			case "Text":
-				ret = ret ? this.parseText(ret.text()) : "";
-				break;
-			case "Html":
-				ret = ret ? ret.html() : "";
-				break;
-			default:
-				const originalRet = ret.clone();
-				const options = option.split("||");
-				for (const opt of options) {
-					ret = originalRet?.attr(opt) || "";
-					if (this.contains(opt.toLowerCase(), "style") && this.contains(ret, "url(")) try {
-						ret = ret.match(/url\((.*?)\)/)[1];
-						ret = ret.replace(/^['"]|['"]$/g, "");
-					} catch {}
-					if (ret && baseUrl) {
-						if (this.test(URLJOIN_ATTR, opt) && !this.test(SPECIAL_URL$1, ret)) ret = ret.includes("http") ? ret.slice(ret.indexOf("http")) : urljoin$2(baseUrl, ret);
-					}
-					if (ret) break;
-				}
-		}
-		else ret = `${ret}`;
-		return ret;
+		return this._applyOption(ret, option, baseUrl);
 	}
 	/**
 	* 解析HTML并自动拼接URL
@@ -378308,6 +378391,7 @@ async function commonDetailListParse(moduleObject, method, injectVars, args) {
 					let new_vod_list = [];
 					if (typeof this.pdfl === "function") {
 						new_vod_list = this.pdfl(html, p1, list_text, list_url, this.MY_URL);
+						log(`[pdfl] 批量列表解析数量:${new_vod_list.length}`);
 						if (list_url_prefix) new_vod_list = new_vod_list.map((it) => it.split("$")[0] + "$" + list_url_prefix + it.split("$").slice(1).join("$"));
 					} else {
 						let vodList = [];
